@@ -1,0 +1,11 @@
+/// Route paths for FuelLog navigation.
+abstract final class AppRoutes {
+  static const String splash = '/splash';
+  static const String onboarding = '/onboarding';
+  static const String vehicleSetup = '/vehicle-setup';
+
+  static const String home = '/home';
+  static const String activity = '/activity';
+  static const String insights = '/insights';
+  static const String garage = '/garage';
+}
