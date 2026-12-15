@@ -286,7 +286,7 @@ void main() {
       // Switch to Activity tab, then open QuickAdd -> Catat Servis & Perawatan
       await tester.tap(find.text(AppStrings.navActivity));
       await tester.pumpAndSettle();
-      expect(find.text(AppStrings.activityPlaceholderTitle), findsOneWidget);
+      expect(find.text('Riwayat pengeluaran kendaraanmu'), findsOneWidget);
 
       await tester.tap(find.byIcon(LucideIcons.plus));
       await tester.pumpAndSettle();
@@ -327,7 +327,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Returns to Activity tab!
-      expect(find.text(AppStrings.activityPlaceholderTitle), findsOneWidget);
+      expect(find.text('Riwayat pengeluaran kendaraanmu'), findsOneWidget);
 
       final saved = await db.select(db.serviceLogs).get();
       expect(saved, hasLength(1));

@@ -73,6 +73,23 @@ This document tracks the phased development roadmap for FuelLog v1.0.
 ## Phase 2D: Activity & Transaction Detail
 **Goal:** Unified chronological stream of Fuel + Service logs, type filter chips, search, detail view, edit/delete.
 
+### Phase 2D.1: Unified Activity Data Layer — Completed
+- [x] Unified `ActivityItem` sealed model (`FuelActivityItem`, `ServiceActivityItem`) and composite `ActivityIdentity` (`fuel:<id>`, `service:<id>`).
+- [x] `ActivityRepository` combining `FuelLogRepository` and `ServiceLogRepository` with strict `vehicleId` isolation, reactive streams, and `getActivityByIdentity` / `deleteActivityByIdentity`.
+- [x] Reusable `ActivityFilter`, `ActivityDateRange`, `ActivitySortOrder`, `ActivitySummary`, `ActivityDateGroup`, `ActivityQueryProcessor`, and Riverpod providers (`63/63` tests passing).
+
+### Phase 2D.2: Activity Screen, Search & Filter — Completed
+- [x] Replaced placeholder `ActivityScreen` with sliver-based `CustomScrollView` unified Activity UI (`Aktivitas` header, `showVehicleSwitcherSheet`, `_PeriodSummaryCard`, real-time search bar, `Semua`/`BBM`/`Servis` chips, result count & sort header, lazy list rendering).
+- [x] Built `ActivityTransactionCard` with composite `ValueKey` (`fuel:<id>` / `service:<id>`), legacy nullable `fuelType` fallback, `Rp0` + `Gratis` service badge, and optional `onTap(ActivityIdentity)` contract for Phase 2D.3.
+- [x] Built `ActivityFilterSheet` with draft state (`Bulan ini` default, `Bulan lalu`, `Semua tanggal`, `Rentang custom`, and 4 sort modes), `Reset filter`, and `Terapkan filter` without clearing active search queries.
+- [x] Handled initial skeleton loading, no-transactions empty state, empty-period state, search/filter empty state, no-vehicle state, and error-retry state (`67/67` tests passing).
+
+### Phase 2D.3: Transaction Detail, Edit & Delete
+- Transaction detail screen routed by composite `ActivityIdentity`, plus edit & delete flows backed by existing repository validation and odometer reconciliation.
+
+### Phase 2D.4: Integration, Testing & Polish
+- End-to-end QA, regression testing, responsive/dark-mode polish, and Phase 2D QA report.
+
 ---
 
 ## Phase 2E: Insights & Statistics

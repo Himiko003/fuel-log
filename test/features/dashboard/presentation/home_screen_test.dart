@@ -170,7 +170,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Lihat semua'));
       await tester.pumpAndSettle();
-      expect(find.text(AppStrings.activityPlaceholderTitle), findsOneWidget);
+      expect(find.text('Riwayat pengeluaran kendaraanmu'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(milliseconds: 10));

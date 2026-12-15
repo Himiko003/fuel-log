@@ -53,7 +53,7 @@ void main() {
 
     await tester.tap(find.text(AppStrings.navActivity));
     await tester.pumpAndSettle();
-    expect(find.text(AppStrings.activityPlaceholderTitle), findsOneWidget);
+    expect(find.text('Riwayat pengeluaran kendaraanmu'), findsOneWidget);
 
     await tester.tap(find.text(AppStrings.navInsights));
     await tester.pumpAndSettle();
