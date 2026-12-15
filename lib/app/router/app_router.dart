@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/widgets/main_navigation_shell.dart';
+import '../../features/activity/domain/activity_item.dart';
 import '../../features/activity/presentation/activity_screen.dart';
+import '../../features/activity/presentation/providers/activity_providers.dart';
+import '../../features/activity/presentation/transaction_detail_screen.dart';
 import '../../features/dashboard/presentation/home_screen.dart';
 import '../../features/fuel_log/presentation/add_fuel_screen.dart';
 import '../../features/garage/presentation/garage_screen.dart';
@@ -47,6 +50,42 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'addService',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const AddServiceScreen(),
+      ),
+      GoRoute(
+        path: '/activity/:vehicleId/:identity',
+        name: 'activityDetail',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final vehicleId = int.tryParse(
+            state.pathParameters['vehicleId'] ?? '',
+          );
+          final identity = ActivityIdentity.tryParse(
+            state.pathParameters['identity'] ?? '',
+          );
+          return TransactionDetailScreen(
+            vehicleId: vehicleId,
+            identity: identity,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/activity/:vehicleId/:identity/edit',
+        name: 'activityEdit',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final vehicleId = int.tryParse(
+            state.pathParameters['vehicleId'] ?? '',
+          );
+          final identity = ActivityIdentity.tryParse(
+            state.pathParameters['identity'] ?? '',
+          );
+          final extra = state.extra;
+          return _EditTransactionRouteScreen(
+            vehicleId: vehicleId,
+            identity: identity,
+            initialItem: extra is ActivityItem ? extra : null,
+          );
+        },
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -94,3 +133,51 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+class _EditTransactionRouteScreen extends ConsumerWidget {
+  const _EditTransactionRouteScreen({
+    required this.vehicleId,
+    required this.identity,
+    this.initialItem,
+  });
+
+  final int? vehicleId;
+  final ActivityIdentity? identity;
+  final ActivityItem? initialItem;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final vId = vehicleId;
+    final id = identity;
+    if (vId == null || vId <= 0 || id == null) {
+      return TransactionDetailScreen(vehicleId: vId, identity: id);
+    }
+
+    final seeded = initialItem;
+    if (seeded != null && seeded.vehicleId == vId && seeded.identity == id) {
+      return switch (seeded) {
+        FuelActivityItem(:final log) => AddFuelScreen(initialLog: log),
+        ServiceActivityItem(:final log) => AddServiceScreen(initialLog: log),
+      };
+    }
+
+    final detailAsync = ref.watch(
+      activityDetailProvider((vehicleId: vId, identity: id)),
+    );
+
+    return detailAsync.when(
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (_, _) => TransactionDetailScreen(vehicleId: vId, identity: id),
+      data: (item) {
+        if (item == null) {
+          return TransactionDetailScreen(vehicleId: vId, identity: id);
+        }
+        return switch (item) {
+          FuelActivityItem(:final log) => AddFuelScreen(initialLog: log),
+          ServiceActivityItem(:final log) => AddServiceScreen(initialLog: log),
+        };
+      },
+    );
+  }
+}

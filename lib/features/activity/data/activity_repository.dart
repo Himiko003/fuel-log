@@ -79,6 +79,31 @@ class ActivityRepository {
     );
   }
 
+  /// Watches a single transaction by composite [identity], strictly scoped to [vehicleId].
+  Stream<ActivityItem?> watchActivityByIdentity({
+    required int vehicleId,
+    required ActivityIdentity identity,
+  }) {
+    switch (identity.type) {
+      case ActivityType.fuel:
+        return fuelLogRepository.watchFuelLogsByVehicle(vehicleId).map((rows) {
+          for (final log in rows) {
+            if (log.id == identity.id) return FuelActivityItem(log);
+          }
+          return null;
+        });
+      case ActivityType.service:
+        return serviceLogRepository.watchServiceLogsByVehicle(vehicleId).map((
+          rows,
+        ) {
+          for (final log in rows) {
+            if (log.id == identity.id) return ServiceActivityItem(log);
+          }
+          return null;
+        });
+    }
+  }
+
   /// Fetches a single transaction by composite [identity], strictly scoped to [vehicleId].
   Future<ActivityItem?> getActivityByIdentity({
     required int vehicleId,

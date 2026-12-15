@@ -13,9 +13,10 @@ import '../../domain/dashboard_summary.dart';
 
 /// Displays up to 3 latest fuel or service records for the active vehicle.
 class RecentActivitySection extends StatelessWidget {
-  const RecentActivitySection({super.key, required this.items});
+  const RecentActivitySection({super.key, required this.items, this.vehicleId});
 
   final List<RecentActivityItem> items;
+  final int? vehicleId;
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +75,17 @@ class RecentActivitySection extends StatelessWidget {
               children: [
                 for (var i = 0; i < items.length; i++) ...[
                   if (i > 0) const Divider(height: 1),
-                  _RecentActivityTile(item: items[i]),
+                  _RecentActivityTile(
+                    item: items[i],
+                    onTap: vehicleId == null
+                        ? null
+                        : () => context.push(
+                            AppRoutes.activityDetail(
+                              vehicleId!,
+                              '${items[i].isFuel ? 'fuel' : 'service'}:${items[i].id}',
+                            ),
+                          ),
+                  ),
                 ],
               ],
             ),
@@ -85,9 +96,10 @@ class RecentActivitySection extends StatelessWidget {
 }
 
 class _RecentActivityTile extends StatelessWidget {
-  const _RecentActivityTile({required this.item});
+  const _RecentActivityTile({required this.item, this.onTap});
 
   final RecentActivityItem item;
+  final VoidCallback? onTap;
 
   IconData _resolveIcon() {
     if (item.isFuel) return LucideIcons.fuel;
@@ -123,7 +135,7 @@ class _RecentActivityTile extends StatelessWidget {
         ? '${AppFormatters.formatVolume(item.volumeLiters ?? 0)} · ${AppFormatters.formatDate(item.loggedAt)}'
         : '${_serviceCategoryLabel(item.serviceCategory)} · ${AppFormatters.formatDate(item.loggedAt)}';
 
-    return Padding(
+    final content = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.lg,
         vertical: AppSpacing.md,
@@ -180,5 +192,9 @@ class _RecentActivityTile extends StatelessWidget {
         ],
       ),
     );
+
+    if (onTap == null) return content;
+
+    return InkWell(onTap: onTap, child: content);
   }
 }

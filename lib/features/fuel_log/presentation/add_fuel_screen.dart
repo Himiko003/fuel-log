@@ -20,9 +20,11 @@ import 'providers/fuel_log_providers.dart';
 
 enum _FuelInputMode { nominal, liter }
 
-/// Full-featured Add Fuel Log screen (Phase 2C.2).
+/// Full-featured Add / Edit Fuel Log screen (Phase 2C.2 / 2D.3).
 class AddFuelScreen extends ConsumerStatefulWidget {
-  const AddFuelScreen({super.key});
+  const AddFuelScreen({super.key, this.initialLog});
+
+  final FuelLog? initialLog;
 
   @override
   ConsumerState<AddFuelScreen> createState() => _AddFuelScreenState();
@@ -63,13 +65,21 @@ class _AddFuelScreenState extends ConsumerState<AddFuelScreen> {
   double? _suggestedPricePerLiter;
   String? _submitError;
 
+  bool get _isEditMode => widget.initialLog != null;
+
   @override
   void initState() {
     super.initState();
-    final activeVehicle = ref.read(activeVehicleProvider);
-    _lockedVehicleId = activeVehicle?.id;
-    if (activeVehicle != null) {
-      _initializeFromVehicle(activeVehicle);
+    final initial = widget.initialLog;
+    if (initial != null) {
+      _lockedVehicleId = initial.vehicleId;
+      _initializeFromExistingLog(initial);
+    } else {
+      final activeVehicle = ref.read(activeVehicleProvider);
+      _lockedVehicleId = activeVehicle?.id;
+      if (activeVehicle != null) {
+        _initializeFromVehicle(activeVehicle);
+      }
     }
 
     _costController.addListener(_onFieldChanged);
@@ -79,6 +89,37 @@ class _AddFuelScreenState extends ConsumerState<AddFuelScreen> {
     _odometerController.addListener(_onFieldChanged);
     _stationController.addListener(_onFieldChanged);
     _notesController.addListener(_onFieldChanged);
+  }
+
+  void _initializeFromExistingLog(FuelLog log) {
+    _initializedForVehicle = true;
+    _isProgrammaticUpdate = true;
+
+    // Preserve exact stored receipt values without silent recalculation.
+    _useReceiptExact = true;
+    _costController.text = AppFormatters.formatCurrencyCompact(log.totalCost);
+    _priceController.text = AppFormatters.formatCurrencyCompact(
+      log.pricePerLiter,
+    );
+    _volumeController.text = AppFormatters.formatDecimalInput(log.volumeLiters);
+    _odometerController.text = AppFormatters.formatInteger(log.odometer);
+    _loggedAt = log.loggedAt;
+    _isFullTank = log.isFullTank;
+    _stationController.text = log.stationName ?? '';
+    _notesController.text = log.notes ?? '';
+
+    final storedFuel = log.fuelType?.trim();
+    if (storedFuel == null || storedFuel.isEmpty) {
+      // Preserve legacy nullable fuelType unless user explicitly selects one.
+      _selectedFuelChip = '';
+    } else if (_fuelPresets.contains(storedFuel) && storedFuel != 'Lainnya') {
+      _selectedFuelChip = storedFuel;
+    } else {
+      _selectedFuelChip = 'Lainnya';
+      _customFuelController.text = storedFuel;
+    }
+
+    _isProgrammaticUpdate = false;
   }
 
   void _initializeFromVehicle(Vehicle vehicle) {
@@ -142,6 +183,7 @@ class _AddFuelScreenState extends ConsumerState<AddFuelScreen> {
   }
 
   Future<void> _loadSuggestedPrice(int vehicleId, String fuelType) async {
+    if (_isEditMode) return;
     if (fuelType.trim().isEmpty) {
       if (mounted) setState(() => _suggestedPricePerLiter = null);
       return;
@@ -365,6 +407,18 @@ class _AddFuelScreenState extends ConsumerState<AddFuelScreen> {
       return;
     }
 
+    final existing = widget.initialLog;
+    if (existing != null &&
+        !_hasActualChanges(
+          existing: existing,
+          calc: calc,
+          odometer: odometer,
+        )) {
+      _isDirty = false;
+      context.pop(false);
+      return;
+    }
+
     if (vehicle.tankCapacity != null &&
         calc.volumeLiters > vehicle.tankCapacity!) {
       _isAwaitingConfirmation = true;
@@ -402,6 +456,42 @@ class _AddFuelScreenState extends ConsumerState<AddFuelScreen> {
     setState(() => _isSaving = true);
 
     try {
+      final existing = widget.initialLog;
+      if (existing != null) {
+        final fuelValue = _effectiveFuelType.trim().isEmpty
+            ? null
+            : _effectiveFuelType.trim();
+        final updated = await ref
+            .read(fuelLogRepositoryProvider)
+            .updateFuelLog(
+              id: existing.id,
+              vehicleId: vehicle.id,
+              loggedAt: _loggedAt,
+              odometer: odometer,
+              totalCost: calc.totalCost,
+              pricePerLiter: calc.pricePerLiter,
+              volumeLiters: calc.volumeLiters,
+              isFullTank: _isFullTank,
+              fuelType: fuelValue,
+              stationName: _stationController.text,
+              notes: _notesController.text,
+            );
+        if (!mounted) return;
+        if (!updated) {
+          setState(() {
+            _isSaving = false;
+            _submitError = 'Transaksi ini sudah dihapus atau tidak ditemukan.';
+          });
+          return;
+        }
+        _isDirty = false;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Perubahan pengisian BBM disimpan.')),
+        );
+        context.pop(true);
+        return;
+      }
+
       await ref
           .read(fuelLogRepositoryProvider)
           .createFuelLog(
@@ -444,6 +534,27 @@ class _AddFuelScreenState extends ConsumerState<AddFuelScreen> {
     }
   }
 
+  bool _hasActualChanges({
+    required FuelLog existing,
+    required FuelCalculationResult calc,
+    required int odometer,
+  }) {
+    String? norm(String? s) {
+      final t = s?.trim();
+      return t == null || t.isEmpty ? null : t;
+    }
+
+    return odometer != existing.odometer ||
+        _loggedAt != existing.loggedAt ||
+        _isFullTank != existing.isFullTank ||
+        norm(_effectiveFuelType) != norm(existing.fuelType) ||
+        norm(_stationController.text) != norm(existing.stationName) ||
+        norm(_notesController.text) != norm(existing.notes) ||
+        (calc.totalCost - existing.totalCost).abs() > 0.0001 ||
+        (calc.pricePerLiter - existing.pricePerLiter).abs() > 0.0001 ||
+        (calc.volumeLiters - existing.volumeLiters).abs() > 0.0001;
+  }
+
   Vehicle? _resolveLockedVehicle(List<Vehicle> vehicles) {
     if (_lockedVehicleId == null) return null;
     for (final v in vehicles) {
@@ -474,7 +585,7 @@ class _AddFuelScreenState extends ConsumerState<AddFuelScreen> {
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Catat BBM'),
+              Text(_isEditMode ? 'Edit Pengisian' : 'Catat BBM'),
               Text('Pengisian bahan bakar', style: theme.textTheme.bodyMedium),
             ],
           ),
@@ -927,6 +1038,7 @@ class _AddFuelScreenState extends ConsumerState<AddFuelScreen> {
             const _FieldLabel(label: 'Catatan (opsional)'),
             const SizedBox(height: AppSpacing.sm),
             TextFormField(
+              key: const ValueKey('fuel_notes_field'),
               controller: _notesController,
               maxLines: 3,
               textCapitalization: TextCapitalization.sentences,
@@ -1060,8 +1172,10 @@ class _AddFuelScreenState extends ConsumerState<AddFuelScreen> {
                                 ),
                               ],
                             )
-                          : const Text(
-                              'Simpan Pengisian',
+                          : Text(
+                              _isEditMode
+                                  ? 'Simpan Perubahan'
+                                  : 'Simpan Pengisian',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),

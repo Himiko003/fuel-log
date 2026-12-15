@@ -11,4 +11,10 @@ abstract final class AppRoutes {
 
   static const String addFuel = '/add-fuel';
   static const String addService = '/add-service';
+
+  static String activityDetail(int vehicleId, String identityKey) =>
+      '/activity/$vehicleId/$identityKey';
+
+  static String activityEdit(int vehicleId, String identityKey) =>
+      '/activity/$vehicleId/$identityKey/edit';
 }

@@ -18,9 +18,11 @@ import '../../garage/presentation/providers/vehicle_providers.dart';
 import '../domain/service_presets.dart';
 import 'providers/service_log_providers.dart';
 
-/// Full-featured Add Service Log screen (Phase 2C.3).
+/// Full-featured Add / Edit Service Log screen (Phase 2C.3 / 2D.3).
 class AddServiceScreen extends ConsumerStatefulWidget {
-  const AddServiceScreen({super.key});
+  const AddServiceScreen({super.key, this.initialLog});
+
+  final ServiceLog? initialLog;
 
   @override
   ConsumerState<AddServiceScreen> createState() => _AddServiceScreenState();
@@ -46,16 +48,25 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
   DateTime _loggedAt = DateTime.now();
   String? _submitError;
 
+  bool get _isEditMode => widget.initialLog != null;
+
   @override
   void initState() {
     super.initState();
-    final activeVehicle = ref.read(activeVehicleProvider);
-    _lockedVehicleId = activeVehicle?.id;
-
-    if (activeVehicle != null) {
-      _initializeFromVehicle(activeVehicle);
-    } else {
+    final initial = widget.initialLog;
+    if (initial != null) {
+      _lockedVehicleId = initial.vehicleId;
       _selectedPreset = ServicePresets.customOption;
+      _initializeFromExistingLog(initial);
+    } else {
+      final activeVehicle = ref.read(activeVehicleProvider);
+      _lockedVehicleId = activeVehicle?.id;
+
+      if (activeVehicle != null) {
+        _initializeFromVehicle(activeVehicle);
+      } else {
+        _selectedPreset = ServicePresets.customOption;
+      }
     }
 
     _costController.addListener(_onFieldChanged);
@@ -65,17 +76,52 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
     _notesController.addListener(_onFieldChanged);
   }
 
+  void _initializeFromExistingLog(ServiceLog log) {
+    _isProgrammaticUpdate = true;
+    _costController.text = AppFormatters.formatCurrencyCompact(log.totalCost);
+    _titleController.text = log.title;
+    _odometerController.text = AppFormatters.formatInteger(log.odometer);
+    _workshopController.text = log.workshopName ?? '';
+    _notesController.text = log.notes ?? '';
+    _loggedAt = log.loggedAt;
+    _isTitleCustomized = true;
+    _isProgrammaticUpdate = false;
+  }
+
   void _initializeFromVehicle(Vehicle vehicle) {
     if (_initializedForVehicle) return;
     _initializedForVehicle = true;
     _isProgrammaticUpdate = true;
 
     final primary = ServicePresets.primaryFor(vehicle.type);
-    _selectedPreset = primary.first;
-    _titleController.text = _selectedPreset.label;
-    _odometerController.text = AppFormatters.formatInteger(
-      vehicle.currentOdometer,
-    );
+    final additional = ServicePresets.additionalFor(vehicle.type);
+    final existing = widget.initialLog;
+
+    if (existing != null) {
+      final all = [...primary, ...additional];
+      ServicePresetOption? matchedByTitle;
+      ServicePresetOption? matchedByCategory;
+      for (final p in all) {
+        if (p.category == existing.category &&
+            p.label.toLowerCase() == existing.title.trim().toLowerCase()) {
+          matchedByTitle = p;
+          break;
+        }
+        matchedByCategory ??= p.category == existing.category ? p : null;
+      }
+      final chosen =
+          matchedByTitle ?? matchedByCategory ?? ServicePresets.customOption;
+      _selectedPreset = chosen;
+      if (additional.contains(chosen)) {
+        _showAllCategories = true;
+      }
+    } else {
+      _selectedPreset = primary.first;
+      _titleController.text = _selectedPreset.label;
+      _odometerController.text = AppFormatters.formatInteger(
+        vehicle.currentOdometer,
+      );
+    }
 
     _isProgrammaticUpdate = false;
   }
@@ -216,9 +262,51 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
       return;
     }
 
+    final existing = widget.initialLog;
+    if (existing != null &&
+        !_hasActualChanges(
+          existing: existing,
+          parsedCost: parsedCost,
+          odometer: odometer,
+        )) {
+      _isDirty = false;
+      context.pop(false);
+      return;
+    }
+
     setState(() => _isSaving = true);
 
     try {
+      if (existing != null) {
+        final updated = await ref
+            .read(serviceLogRepositoryProvider)
+            .updateServiceLog(
+              id: existing.id,
+              vehicleId: vehicle.id,
+              loggedAt: _loggedAt,
+              odometer: odometer,
+              category: _selectedPreset.category,
+              title: _titleController.text,
+              totalCost: parsedCost,
+              workshopName: _workshopController.text,
+              notes: _notesController.text,
+            );
+        if (!mounted) return;
+        if (!updated) {
+          setState(() {
+            _isSaving = false;
+            _submitError = 'Transaksi ini sudah dihapus atau tidak ditemukan.';
+          });
+          return;
+        }
+        _isDirty = false;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Perubahan catatan servis disimpan.')),
+        );
+        context.pop(true);
+        return;
+      }
+
       await ref
           .read(serviceLogRepositoryProvider)
           .createServiceLog(
@@ -259,6 +347,25 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
     }
   }
 
+  bool _hasActualChanges({
+    required ServiceLog existing,
+    required double parsedCost,
+    required int odometer,
+  }) {
+    String? norm(String? s) {
+      final t = s?.trim();
+      return t == null || t.isEmpty ? null : t;
+    }
+
+    return odometer != existing.odometer ||
+        _loggedAt != existing.loggedAt ||
+        _selectedPreset.category != existing.category ||
+        _titleController.text.trim() != existing.title.trim() ||
+        (parsedCost - existing.totalCost).abs() > 0.0001 ||
+        norm(_workshopController.text) != norm(existing.workshopName) ||
+        norm(_notesController.text) != norm(existing.notes);
+  }
+
   Vehicle? _resolveLockedVehicle(List<Vehicle> vehicles) {
     if (_lockedVehicleId == null) return null;
     for (final v in vehicles) {
@@ -289,7 +396,7 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Catat Servis'),
+              Text(_isEditMode ? 'Edit Servis' : 'Catat Servis'),
               Text(
                 'Servis dan perawatan kendaraan',
                 style: theme.textTheme.bodyMedium,
@@ -732,8 +839,10 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
                                 ),
                               ],
                             )
-                          : const Text(
-                              'Simpan Servis',
+                          : Text(
+                              _isEditMode
+                                  ? 'Simpan Perubahan'
+                                  : 'Simpan Servis',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),

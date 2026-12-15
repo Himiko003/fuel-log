@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/database/app_database.dart';
 import '../../../fuel_log/presentation/providers/fuel_log_providers.dart';
 import '../../../garage/presentation/providers/vehicle_providers.dart';
 import '../../../service_log/presentation/providers/service_log_providers.dart';
@@ -131,4 +132,32 @@ final groupedActivitiesProvider = Provider<AsyncValue<List<ActivityDateGroup>>>(
 /// Count of items matching the active search & filter criteria.
 final activityResultCountProvider = Provider<int>((ref) {
   return ref.watch(filteredActivitiesProvider).value?.length ?? 0;
+});
+
+/// Composite route key for reactive transaction detail lookup.
+typedef ActivityDetailKey = ({int vehicleId, ActivityIdentity identity});
+
+/// Reactive detail stream scoped strictly to `vehicleId` and composite [ActivityIdentity].
+final activityDetailProvider =
+    StreamProvider.family<ActivityItem?, ActivityDetailKey>((ref, key) {
+      return ref
+          .watch(activityRepositoryProvider)
+          .watchActivityByIdentity(
+            vehicleId: key.vehicleId,
+            identity: key.identity,
+          );
+    });
+
+/// Resolves a specific non-archived vehicle by ID without falling back to activeVehicle.
+final vehicleByIdProvider = Provider.family<AsyncValue<Vehicle?>, int>((
+  ref,
+  vehicleId,
+) {
+  final vehiclesAsync = ref.watch(vehiclesStreamProvider);
+  return vehiclesAsync.whenData((vehicles) {
+    for (final v in vehicles) {
+      if (v.id == vehicleId) return v;
+    }
+    return null;
+  });
 });

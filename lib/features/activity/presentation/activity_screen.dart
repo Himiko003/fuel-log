@@ -209,6 +209,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                     ),
                     ..._buildBodySlivers(
                       context: context,
+                      vehicleId: activeVehicle.id,
                       activitiesAsync: activitiesAsync,
                       periodItemsAsync: periodItemsAsync,
                       filteredAsync: filteredAsync,
@@ -234,6 +235,7 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
 
   List<Widget> _buildBodySlivers({
     required BuildContext context,
+    required int vehicleId,
     required AsyncValue<List<ActivityItem>> activitiesAsync,
     required AsyncValue<List<ActivityItem>> periodItemsAsync,
     required AsyncValue<List<ActivityItem>> filteredAsync,
@@ -341,6 +343,9 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                 key: ValueKey(item.identity.key),
                 item: item,
                 showDate: true,
+                onTap: (identity) => context.push(
+                  AppRoutes.activityDetail(vehicleId, identity.key),
+                ),
               );
             },
           ),
@@ -384,6 +389,9 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
               child: ActivityTransactionCard(
                 key: ValueKey(item.identity.key),
                 item: item,
+                onTap: (identity) => context.push(
+                  AppRoutes.activityDetail(vehicleId, identity.key),
+                ),
               ),
             );
           },

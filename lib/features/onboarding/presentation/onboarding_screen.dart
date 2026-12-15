@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/router/app_routes.dart';
-import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/providers/preferences_provider.dart';
@@ -69,27 +68,26 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 28,
-                            height: 28,
-                            decoration: BoxDecoration(
-                              color: AppColors.deepForest,
-                              borderRadius: BorderRadius.circular(AppRadius.sm),
+                      Expanded(
+                        child: Row(
+                          children: [
+                            Image.asset(
+                              'assets/branding/fuellog_logo.png',
+                              width: 28,
+                              height: 28,
+                              fit: BoxFit.contain,
                             ),
-                            child: const Icon(
-                              LucideIcons.fuel,
-                              size: 16,
-                              color: AppColors.mint,
+                            const SizedBox(width: AppSpacing.sm),
+                            Flexible(
+                              child: Text(
+                                AppStrings.appName,
+                                style: theme.textTheme.titleMedium,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Text(
-                            AppStrings.appName,
-                            style: theme.textTheme.titleMedium,
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                       TextButton(
                         onPressed: _finishOnboarding,

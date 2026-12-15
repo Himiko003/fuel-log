@@ -107,3 +107,13 @@ FuelLog embodies **Modern Automotive Minimalism**: crisp instrument-cluster clar
 - **Efficiency:** `14,2 km/L`.
 - **Dates:** `id_ID` locale (e.g., `4 Des 2026`, `Min, 4 Des`).
 - All user-facing strings should be structured cleanly so `flutter_localizations` / ARB files can be layered in without rewriting UI logic.
+
+---
+
+## 7. Brand Assets & App Icons
+
+- **Logo Concept:** Fuel Minimalist — Concept A.
+- **Source Assets (`assets/branding/`):**
+  - `fuellog_logo.png` (`1254 × 1254` transparent RGBA) — used in `SplashScreen`, `OnboardingScreen`, `HomeScreen` brand header, Android native splash, and maskable/adaptive derivations.
+  - `fuellog_app_icon.png` (`1254 × 1254` RGB) — source for launcher & web icons.
+  - `fuellog_adaptive_foreground.png` & `fuellog_monochrome.png` (`1024 × 1024` RGBA, 62.5% safe-zone centered) — Android adaptive & themed monochrome icons over `#0B0F19`.

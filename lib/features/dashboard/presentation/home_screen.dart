@@ -235,7 +235,10 @@ class HomeScreen extends ConsumerWidget {
         const SizedBox(height: AppSpacing.xl),
 
         // G. Recent Activity
-        RecentActivitySection(items: summary.recentActivities),
+        RecentActivitySection(
+          items: summary.recentActivities,
+          vehicleId: summary.vehicle.id,
+        ),
       ],
     );
   }
@@ -258,31 +261,44 @@ class _BrandHeader extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
-              Row(
-                children: [
-                  Text(
-                    'Fuel',
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    'Log',
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
+              Image.asset(
+                'assets/branding/fuellog_logo.png',
+                width: 28,
+                height: 28,
+                fit: BoxFit.contain,
               ),
-              Text(
-                'Manajemen Kendaraan',
-                style: theme.textTheme.labelSmall,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          'Fuel',
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          'Log',
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      'Manajemen Kendaraan',
+                      style: theme.textTheme.labelSmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

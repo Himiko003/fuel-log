@@ -84,11 +84,22 @@ This document tracks the phased development roadmap for FuelLog v1.0.
 - [x] Built `ActivityFilterSheet` with draft state (`Bulan ini` default, `Bulan lalu`, `Semua tanggal`, `Rentang custom`, and 4 sort modes), `Reset filter`, and `Terapkan filter` without clearing active search queries.
 - [x] Handled initial skeleton loading, no-transactions empty state, empty-period state, search/filter empty state, no-vehicle state, and error-retry state (`67/67` tests passing).
 
-### Phase 2D.3: Transaction Detail, Edit & Delete
-- Transaction detail screen routed by composite `ActivityIdentity`, plus edit & delete flows backed by existing repository validation and odometer reconciliation.
+### Phase 2D.3: Transaction Detail, Edit & Delete — Completed
+- [x] Added reactive `ActivityRepository.watchActivityByIdentity`, `activityDetailProvider`, `vehicleByIdProvider`, and GoRouter routes `/activity/:vehicleId/:identity` and `/activity/:vehicleId/:identity/edit`.
+- [x] Built `TransactionDetailScreen` with hero summary, transaction-scoped vehicle card, fuel/service details (with legacy nullable `fuelType` and `Rp0` + `Gratis` support), `Edit Transaksi`, and `Hapus Transaksi` confirmation dialog.
+- [x] Added explicit edit mode (`initialLog`) to `AddFuelScreen` (`Edit Pengisian`) and `AddServiceScreen` (`Edit Servis`) preserving exact stored receipt values, legacy null fuel types, custom titles, and no-op detection.
+- [x] Connected `ActivityTransactionCard.onTap` and Home `RecentActivitySection` tiles to transaction detail navigation with full-to-full edit/delete regression tests (`70/70` passing).
 
-### Phase 2D.4: Integration, Testing & Polish
-- End-to-end QA, regression testing, responsive/dark-mode polish, and Phase 2D QA report.
+### Phase 2D.4: Integration, Testing & Polish — Completed
+- [x] Audited Phase 2D unified activity, search/filter/sorting, routing, edit integrity, delete race condition, odometer reconciliation, and full-to-full regression.
+- [x] Fixed delete-transition flash in `TransactionDetailScreen` (`_isDeleting` guard) and replaced hardcoded viewport coordinate assumption in `transaction_detail_and_edit_test.dart`.
+- [x] Added integrated reference dataset QA suite (`Skenario A–G`, `79/79` tests passing) and documented results in `docs/PHASE_2D_QA_REPORT.md`.
+
+### Phase 2D.5: App Branding & Launcher Icon — Completed
+- [x] Generated production branding variants (`fuellog_app_icon_1024.png`, `fuellog_adaptive_foreground.png`, `fuellog_monochrome.png`) from approved `assets/branding/` sources.
+- [x] Configured Android legacy, round, adaptive, and monochrome launcher icons, `FuelLog` display label, and Light/Dark/Android 12+ native splash screens while preserving `applicationId` (`com.fuellog.fuel_log`) and incrementing `version` to `1.0.0+2`.
+- [x] Updated web `favicon.png`, `favicon-16x16.png`, PWA/maskable icons, `manifest.json`, and `index.html`.
+- [x] Integrated `fuellog_logo.png` in `SplashScreen`, `OnboardingScreen` (with `320dp` overflow fix), and `HomeScreen` (`81/81` tests passing, documented in `docs/PHASE_2D_BRANDING_REPORT.md`).
 
 ---
 

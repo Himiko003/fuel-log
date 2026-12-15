@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/router/app_routes.dart';
 import '../../../app/theme/app_colors.dart';
@@ -94,18 +93,15 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     final brandMark = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 72,
-          height: 72,
-          decoration: BoxDecoration(
-            color: AppColors.deepForest,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(
-              color: AppColors.primary.withValues(alpha: 0.45),
-              width: 1,
-            ),
+        Semantics(
+          label: 'Logo FuelLog',
+          image: true,
+          child: Image.asset(
+            'assets/branding/fuellog_logo.png',
+            width: 84,
+            height: 84,
+            fit: BoxFit.contain,
           ),
-          child: const Icon(LucideIcons.fuel, color: AppColors.mint, size: 32),
         ),
         const SizedBox(height: AppSpacing.lg),
         Text(AppStrings.appName, style: theme.textTheme.displayLarge),
