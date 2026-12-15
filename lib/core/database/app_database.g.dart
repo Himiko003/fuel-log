@@ -96,6 +96,18 @@ class $VehiclesTable extends Vehicles with TableInfo<$VehiclesTable, Vehicle> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _currentOdometerMeta = const VerificationMeta(
+    'currentOdometer',
+  );
+  @override
+  late final GeneratedColumn<int> currentOdometer = GeneratedColumn<int>(
+    'current_odometer',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _tankCapacityMeta = const VerificationMeta(
     'tankCapacity',
   );
@@ -156,6 +168,7 @@ class $VehiclesTable extends Vehicles with TableInfo<$VehiclesTable, Vehicle> {
     plateNumber,
     fuelType,
     initialOdometer,
+    currentOdometer,
     tankCapacity,
     isArchived,
     createdAt,
@@ -217,6 +230,15 @@ class $VehiclesTable extends Vehicles with TableInfo<$VehiclesTable, Vehicle> {
         initialOdometer.isAcceptableOrUnknown(
           data['initial_odometer']!,
           _initialOdometerMeta,
+        ),
+      );
+    }
+    if (data.containsKey('current_odometer')) {
+      context.handle(
+        _currentOdometerMeta,
+        currentOdometer.isAcceptableOrUnknown(
+          data['current_odometer']!,
+          _currentOdometerMeta,
         ),
       );
     }
@@ -290,6 +312,10 @@ class $VehiclesTable extends Vehicles with TableInfo<$VehiclesTable, Vehicle> {
         DriftSqlType.int,
         data['${effectivePrefix}initial_odometer'],
       )!,
+      currentOdometer: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}current_odometer'],
+      )!,
       tankCapacity: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}tank_capacity'],
@@ -327,6 +353,7 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
   final String? plateNumber;
   final String fuelType;
   final int initialOdometer;
+  final int currentOdometer;
   final double? tankCapacity;
   final bool isArchived;
   final DateTime createdAt;
@@ -340,6 +367,7 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
     this.plateNumber,
     required this.fuelType,
     required this.initialOdometer,
+    required this.currentOdometer,
     this.tankCapacity,
     required this.isArchived,
     required this.createdAt,
@@ -364,6 +392,7 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
     }
     map['fuel_type'] = Variable<String>(fuelType);
     map['initial_odometer'] = Variable<int>(initialOdometer);
+    map['current_odometer'] = Variable<int>(currentOdometer);
     if (!nullToAbsent || tankCapacity != null) {
       map['tank_capacity'] = Variable<double>(tankCapacity);
     }
@@ -389,6 +418,7 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
           : Value(plateNumber),
       fuelType: Value(fuelType),
       initialOdometer: Value(initialOdometer),
+      currentOdometer: Value(currentOdometer),
       tankCapacity: tankCapacity == null && nullToAbsent
           ? const Value.absent()
           : Value(tankCapacity),
@@ -414,6 +444,7 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
       plateNumber: serializer.fromJson<String?>(json['plateNumber']),
       fuelType: serializer.fromJson<String>(json['fuelType']),
       initialOdometer: serializer.fromJson<int>(json['initialOdometer']),
+      currentOdometer: serializer.fromJson<int>(json['currentOdometer']),
       tankCapacity: serializer.fromJson<double?>(json['tankCapacity']),
       isArchived: serializer.fromJson<bool>(json['isArchived']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -434,6 +465,7 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
       'plateNumber': serializer.toJson<String?>(plateNumber),
       'fuelType': serializer.toJson<String>(fuelType),
       'initialOdometer': serializer.toJson<int>(initialOdometer),
+      'currentOdometer': serializer.toJson<int>(currentOdometer),
       'tankCapacity': serializer.toJson<double?>(tankCapacity),
       'isArchived': serializer.toJson<bool>(isArchived),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -450,6 +482,7 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
     Value<String?> plateNumber = const Value.absent(),
     String? fuelType,
     int? initialOdometer,
+    int? currentOdometer,
     Value<double?> tankCapacity = const Value.absent(),
     bool? isArchived,
     DateTime? createdAt,
@@ -463,6 +496,7 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
     plateNumber: plateNumber.present ? plateNumber.value : this.plateNumber,
     fuelType: fuelType ?? this.fuelType,
     initialOdometer: initialOdometer ?? this.initialOdometer,
+    currentOdometer: currentOdometer ?? this.currentOdometer,
     tankCapacity: tankCapacity.present ? tankCapacity.value : this.tankCapacity,
     isArchived: isArchived ?? this.isArchived,
     createdAt: createdAt ?? this.createdAt,
@@ -482,6 +516,9 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
       initialOdometer: data.initialOdometer.present
           ? data.initialOdometer.value
           : this.initialOdometer,
+      currentOdometer: data.currentOdometer.present
+          ? data.currentOdometer.value
+          : this.currentOdometer,
       tankCapacity: data.tankCapacity.present
           ? data.tankCapacity.value
           : this.tankCapacity,
@@ -504,6 +541,7 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
           ..write('plateNumber: $plateNumber, ')
           ..write('fuelType: $fuelType, ')
           ..write('initialOdometer: $initialOdometer, ')
+          ..write('currentOdometer: $currentOdometer, ')
           ..write('tankCapacity: $tankCapacity, ')
           ..write('isArchived: $isArchived, ')
           ..write('createdAt: $createdAt, ')
@@ -522,6 +560,7 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
     plateNumber,
     fuelType,
     initialOdometer,
+    currentOdometer,
     tankCapacity,
     isArchived,
     createdAt,
@@ -539,6 +578,7 @@ class Vehicle extends DataClass implements Insertable<Vehicle> {
           other.plateNumber == this.plateNumber &&
           other.fuelType == this.fuelType &&
           other.initialOdometer == this.initialOdometer &&
+          other.currentOdometer == this.currentOdometer &&
           other.tankCapacity == this.tankCapacity &&
           other.isArchived == this.isArchived &&
           other.createdAt == this.createdAt &&
@@ -554,6 +594,7 @@ class VehiclesCompanion extends UpdateCompanion<Vehicle> {
   final Value<String?> plateNumber;
   final Value<String> fuelType;
   final Value<int> initialOdometer;
+  final Value<int> currentOdometer;
   final Value<double?> tankCapacity;
   final Value<bool> isArchived;
   final Value<DateTime> createdAt;
@@ -567,6 +608,7 @@ class VehiclesCompanion extends UpdateCompanion<Vehicle> {
     this.plateNumber = const Value.absent(),
     this.fuelType = const Value.absent(),
     this.initialOdometer = const Value.absent(),
+    this.currentOdometer = const Value.absent(),
     this.tankCapacity = const Value.absent(),
     this.isArchived = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -581,6 +623,7 @@ class VehiclesCompanion extends UpdateCompanion<Vehicle> {
     this.plateNumber = const Value.absent(),
     this.fuelType = const Value.absent(),
     this.initialOdometer = const Value.absent(),
+    this.currentOdometer = const Value.absent(),
     this.tankCapacity = const Value.absent(),
     this.isArchived = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -596,6 +639,7 @@ class VehiclesCompanion extends UpdateCompanion<Vehicle> {
     Expression<String>? plateNumber,
     Expression<String>? fuelType,
     Expression<int>? initialOdometer,
+    Expression<int>? currentOdometer,
     Expression<double>? tankCapacity,
     Expression<bool>? isArchived,
     Expression<DateTime>? createdAt,
@@ -610,6 +654,7 @@ class VehiclesCompanion extends UpdateCompanion<Vehicle> {
       if (plateNumber != null) 'plate_number': plateNumber,
       if (fuelType != null) 'fuel_type': fuelType,
       if (initialOdometer != null) 'initial_odometer': initialOdometer,
+      if (currentOdometer != null) 'current_odometer': currentOdometer,
       if (tankCapacity != null) 'tank_capacity': tankCapacity,
       if (isArchived != null) 'is_archived': isArchived,
       if (createdAt != null) 'created_at': createdAt,
@@ -626,6 +671,7 @@ class VehiclesCompanion extends UpdateCompanion<Vehicle> {
     Value<String?>? plateNumber,
     Value<String>? fuelType,
     Value<int>? initialOdometer,
+    Value<int>? currentOdometer,
     Value<double?>? tankCapacity,
     Value<bool>? isArchived,
     Value<DateTime>? createdAt,
@@ -640,6 +686,7 @@ class VehiclesCompanion extends UpdateCompanion<Vehicle> {
       plateNumber: plateNumber ?? this.plateNumber,
       fuelType: fuelType ?? this.fuelType,
       initialOdometer: initialOdometer ?? this.initialOdometer,
+      currentOdometer: currentOdometer ?? this.currentOdometer,
       tankCapacity: tankCapacity ?? this.tankCapacity,
       isArchived: isArchived ?? this.isArchived,
       createdAt: createdAt ?? this.createdAt,
@@ -676,6 +723,9 @@ class VehiclesCompanion extends UpdateCompanion<Vehicle> {
     if (initialOdometer.present) {
       map['initial_odometer'] = Variable<int>(initialOdometer.value);
     }
+    if (currentOdometer.present) {
+      map['current_odometer'] = Variable<int>(currentOdometer.value);
+    }
     if (tankCapacity.present) {
       map['tank_capacity'] = Variable<double>(tankCapacity.value);
     }
@@ -702,6 +752,7 @@ class VehiclesCompanion extends UpdateCompanion<Vehicle> {
           ..write('plateNumber: $plateNumber, ')
           ..write('fuelType: $fuelType, ')
           ..write('initialOdometer: $initialOdometer, ')
+          ..write('currentOdometer: $currentOdometer, ')
           ..write('tankCapacity: $tankCapacity, ')
           ..write('isArchived: $isArchived, ')
           ..write('createdAt: $createdAt, ')
@@ -753,6 +804,17 @@ class $FuelLogsTable extends FuelLogs with TableInfo<$FuelLogsTable, FuelLog> {
     false,
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fuelTypeMeta = const VerificationMeta(
+    'fuelType',
+  );
+  @override
+  late final GeneratedColumn<String> fuelType = GeneratedColumn<String>(
+    'fuel_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _odometerMeta = const VerificationMeta(
     'odometer',
@@ -862,6 +924,7 @@ class $FuelLogsTable extends FuelLogs with TableInfo<$FuelLogsTable, FuelLog> {
     id,
     vehicleId,
     loggedAt,
+    fuelType,
     odometer,
     totalCost,
     pricePerLiter,
@@ -902,6 +965,12 @@ class $FuelLogsTable extends FuelLogs with TableInfo<$FuelLogsTable, FuelLog> {
       );
     } else if (isInserting) {
       context.missing(_loggedAtMeta);
+    }
+    if (data.containsKey('fuel_type')) {
+      context.handle(
+        _fuelTypeMeta,
+        fuelType.isAcceptableOrUnknown(data['fuel_type']!, _fuelTypeMeta),
+      );
     }
     if (data.containsKey('odometer')) {
       context.handle(
@@ -998,6 +1067,10 @@ class $FuelLogsTable extends FuelLogs with TableInfo<$FuelLogsTable, FuelLog> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}logged_at'],
       )!,
+      fuelType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fuel_type'],
+      ),
       odometer: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}odometer'],
@@ -1047,6 +1120,7 @@ class FuelLog extends DataClass implements Insertable<FuelLog> {
   final int id;
   final int vehicleId;
   final DateTime loggedAt;
+  final String? fuelType;
   final int odometer;
   final double totalCost;
   final double pricePerLiter;
@@ -1060,6 +1134,7 @@ class FuelLog extends DataClass implements Insertable<FuelLog> {
     required this.id,
     required this.vehicleId,
     required this.loggedAt,
+    this.fuelType,
     required this.odometer,
     required this.totalCost,
     required this.pricePerLiter,
@@ -1076,6 +1151,9 @@ class FuelLog extends DataClass implements Insertable<FuelLog> {
     map['id'] = Variable<int>(id);
     map['vehicle_id'] = Variable<int>(vehicleId);
     map['logged_at'] = Variable<DateTime>(loggedAt);
+    if (!nullToAbsent || fuelType != null) {
+      map['fuel_type'] = Variable<String>(fuelType);
+    }
     map['odometer'] = Variable<int>(odometer);
     map['total_cost'] = Variable<double>(totalCost);
     map['price_per_liter'] = Variable<double>(pricePerLiter);
@@ -1097,6 +1175,9 @@ class FuelLog extends DataClass implements Insertable<FuelLog> {
       id: Value(id),
       vehicleId: Value(vehicleId),
       loggedAt: Value(loggedAt),
+      fuelType: fuelType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fuelType),
       odometer: Value(odometer),
       totalCost: Value(totalCost),
       pricePerLiter: Value(pricePerLiter),
@@ -1122,6 +1203,7 @@ class FuelLog extends DataClass implements Insertable<FuelLog> {
       id: serializer.fromJson<int>(json['id']),
       vehicleId: serializer.fromJson<int>(json['vehicleId']),
       loggedAt: serializer.fromJson<DateTime>(json['loggedAt']),
+      fuelType: serializer.fromJson<String?>(json['fuelType']),
       odometer: serializer.fromJson<int>(json['odometer']),
       totalCost: serializer.fromJson<double>(json['totalCost']),
       pricePerLiter: serializer.fromJson<double>(json['pricePerLiter']),
@@ -1140,6 +1222,7 @@ class FuelLog extends DataClass implements Insertable<FuelLog> {
       'id': serializer.toJson<int>(id),
       'vehicleId': serializer.toJson<int>(vehicleId),
       'loggedAt': serializer.toJson<DateTime>(loggedAt),
+      'fuelType': serializer.toJson<String?>(fuelType),
       'odometer': serializer.toJson<int>(odometer),
       'totalCost': serializer.toJson<double>(totalCost),
       'pricePerLiter': serializer.toJson<double>(pricePerLiter),
@@ -1156,6 +1239,7 @@ class FuelLog extends DataClass implements Insertable<FuelLog> {
     int? id,
     int? vehicleId,
     DateTime? loggedAt,
+    Value<String?> fuelType = const Value.absent(),
     int? odometer,
     double? totalCost,
     double? pricePerLiter,
@@ -1169,6 +1253,7 @@ class FuelLog extends DataClass implements Insertable<FuelLog> {
     id: id ?? this.id,
     vehicleId: vehicleId ?? this.vehicleId,
     loggedAt: loggedAt ?? this.loggedAt,
+    fuelType: fuelType.present ? fuelType.value : this.fuelType,
     odometer: odometer ?? this.odometer,
     totalCost: totalCost ?? this.totalCost,
     pricePerLiter: pricePerLiter ?? this.pricePerLiter,
@@ -1184,6 +1269,7 @@ class FuelLog extends DataClass implements Insertable<FuelLog> {
       id: data.id.present ? data.id.value : this.id,
       vehicleId: data.vehicleId.present ? data.vehicleId.value : this.vehicleId,
       loggedAt: data.loggedAt.present ? data.loggedAt.value : this.loggedAt,
+      fuelType: data.fuelType.present ? data.fuelType.value : this.fuelType,
       odometer: data.odometer.present ? data.odometer.value : this.odometer,
       totalCost: data.totalCost.present ? data.totalCost.value : this.totalCost,
       pricePerLiter: data.pricePerLiter.present
@@ -1210,6 +1296,7 @@ class FuelLog extends DataClass implements Insertable<FuelLog> {
           ..write('id: $id, ')
           ..write('vehicleId: $vehicleId, ')
           ..write('loggedAt: $loggedAt, ')
+          ..write('fuelType: $fuelType, ')
           ..write('odometer: $odometer, ')
           ..write('totalCost: $totalCost, ')
           ..write('pricePerLiter: $pricePerLiter, ')
@@ -1228,6 +1315,7 @@ class FuelLog extends DataClass implements Insertable<FuelLog> {
     id,
     vehicleId,
     loggedAt,
+    fuelType,
     odometer,
     totalCost,
     pricePerLiter,
@@ -1245,6 +1333,7 @@ class FuelLog extends DataClass implements Insertable<FuelLog> {
           other.id == this.id &&
           other.vehicleId == this.vehicleId &&
           other.loggedAt == this.loggedAt &&
+          other.fuelType == this.fuelType &&
           other.odometer == this.odometer &&
           other.totalCost == this.totalCost &&
           other.pricePerLiter == this.pricePerLiter &&
@@ -1260,6 +1349,7 @@ class FuelLogsCompanion extends UpdateCompanion<FuelLog> {
   final Value<int> id;
   final Value<int> vehicleId;
   final Value<DateTime> loggedAt;
+  final Value<String?> fuelType;
   final Value<int> odometer;
   final Value<double> totalCost;
   final Value<double> pricePerLiter;
@@ -1273,6 +1363,7 @@ class FuelLogsCompanion extends UpdateCompanion<FuelLog> {
     this.id = const Value.absent(),
     this.vehicleId = const Value.absent(),
     this.loggedAt = const Value.absent(),
+    this.fuelType = const Value.absent(),
     this.odometer = const Value.absent(),
     this.totalCost = const Value.absent(),
     this.pricePerLiter = const Value.absent(),
@@ -1287,6 +1378,7 @@ class FuelLogsCompanion extends UpdateCompanion<FuelLog> {
     this.id = const Value.absent(),
     required int vehicleId,
     required DateTime loggedAt,
+    this.fuelType = const Value.absent(),
     required int odometer,
     required double totalCost,
     required double pricePerLiter,
@@ -1306,6 +1398,7 @@ class FuelLogsCompanion extends UpdateCompanion<FuelLog> {
     Expression<int>? id,
     Expression<int>? vehicleId,
     Expression<DateTime>? loggedAt,
+    Expression<String>? fuelType,
     Expression<int>? odometer,
     Expression<double>? totalCost,
     Expression<double>? pricePerLiter,
@@ -1320,6 +1413,7 @@ class FuelLogsCompanion extends UpdateCompanion<FuelLog> {
       if (id != null) 'id': id,
       if (vehicleId != null) 'vehicle_id': vehicleId,
       if (loggedAt != null) 'logged_at': loggedAt,
+      if (fuelType != null) 'fuel_type': fuelType,
       if (odometer != null) 'odometer': odometer,
       if (totalCost != null) 'total_cost': totalCost,
       if (pricePerLiter != null) 'price_per_liter': pricePerLiter,
@@ -1336,6 +1430,7 @@ class FuelLogsCompanion extends UpdateCompanion<FuelLog> {
     Value<int>? id,
     Value<int>? vehicleId,
     Value<DateTime>? loggedAt,
+    Value<String?>? fuelType,
     Value<int>? odometer,
     Value<double>? totalCost,
     Value<double>? pricePerLiter,
@@ -1350,6 +1445,7 @@ class FuelLogsCompanion extends UpdateCompanion<FuelLog> {
       id: id ?? this.id,
       vehicleId: vehicleId ?? this.vehicleId,
       loggedAt: loggedAt ?? this.loggedAt,
+      fuelType: fuelType ?? this.fuelType,
       odometer: odometer ?? this.odometer,
       totalCost: totalCost ?? this.totalCost,
       pricePerLiter: pricePerLiter ?? this.pricePerLiter,
@@ -1373,6 +1469,9 @@ class FuelLogsCompanion extends UpdateCompanion<FuelLog> {
     }
     if (loggedAt.present) {
       map['logged_at'] = Variable<DateTime>(loggedAt.value);
+    }
+    if (fuelType.present) {
+      map['fuel_type'] = Variable<String>(fuelType.value);
     }
     if (odometer.present) {
       map['odometer'] = Variable<int>(odometer.value);
@@ -1410,6 +1509,7 @@ class FuelLogsCompanion extends UpdateCompanion<FuelLog> {
           ..write('id: $id, ')
           ..write('vehicleId: $vehicleId, ')
           ..write('loggedAt: $loggedAt, ')
+          ..write('fuelType: $fuelType, ')
           ..write('odometer: $odometer, ')
           ..write('totalCost: $totalCost, ')
           ..write('pricePerLiter: $pricePerLiter, ')
@@ -2972,6 +3072,7 @@ typedef $$VehiclesTableCreateCompanionBuilder = VehiclesCompanion Function({
   Value<String?> plateNumber,
   Value<String> fuelType,
   Value<int> initialOdometer,
+  Value<int> currentOdometer,
   Value<double?> tankCapacity,
   Value<bool> isArchived,
   Value<DateTime> createdAt,
@@ -2986,6 +3087,7 @@ typedef $$VehiclesTableUpdateCompanionBuilder = VehiclesCompanion Function({
   Value<String?> plateNumber,
   Value<String> fuelType,
   Value<int> initialOdometer,
+  Value<int> currentOdometer,
   Value<double?> tankCapacity,
   Value<bool> isArchived,
   Value<DateTime> createdAt,
@@ -3099,6 +3201,11 @@ class $$VehiclesTableFilterComposer
 
   ColumnFilters<int> get initialOdometer => $composableBuilder(
     column: $table.initialOdometer,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get currentOdometer => $composableBuilder(
+    column: $table.currentOdometer,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3247,6 +3354,11 @@ class $$VehiclesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get currentOdometer => $composableBuilder(
+    column: $table.currentOdometer,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get tankCapacity => $composableBuilder(
     column: $table.tankCapacity,
     builder: (column) => ColumnOrderings(column),
@@ -3302,6 +3414,11 @@ class $$VehiclesTableAnnotationComposer
 
   GeneratedColumn<int> get initialOdometer => $composableBuilder(
     column: $table.initialOdometer,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get currentOdometer => $composableBuilder(
+    column: $table.currentOdometer,
     builder: (column) => column,
   );
 
@@ -3437,6 +3554,7 @@ class $$VehiclesTableTableManager
                 Value<String?> plateNumber = const Value.absent(),
                 Value<String> fuelType = const Value.absent(),
                 Value<int> initialOdometer = const Value.absent(),
+                Value<int> currentOdometer = const Value.absent(),
                 Value<double?> tankCapacity = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -3450,6 +3568,7 @@ class $$VehiclesTableTableManager
                 plateNumber: plateNumber,
                 fuelType: fuelType,
                 initialOdometer: initialOdometer,
+                currentOdometer: currentOdometer,
                 tankCapacity: tankCapacity,
                 isArchived: isArchived,
                 createdAt: createdAt,
@@ -3465,6 +3584,7 @@ class $$VehiclesTableTableManager
                 Value<String?> plateNumber = const Value.absent(),
                 Value<String> fuelType = const Value.absent(),
                 Value<int> initialOdometer = const Value.absent(),
+                Value<int> currentOdometer = const Value.absent(),
                 Value<double?> tankCapacity = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -3478,6 +3598,7 @@ class $$VehiclesTableTableManager
                 plateNumber: plateNumber,
                 fuelType: fuelType,
                 initialOdometer: initialOdometer,
+                currentOdometer: currentOdometer,
                 tankCapacity: tankCapacity,
                 isArchived: isArchived,
                 createdAt: createdAt,
@@ -3597,6 +3718,7 @@ typedef $$FuelLogsTableCreateCompanionBuilder = FuelLogsCompanion Function({
   Value<int> id,
   required int vehicleId,
   required DateTime loggedAt,
+  Value<String?> fuelType,
   required int odometer,
   required double totalCost,
   required double pricePerLiter,
@@ -3611,6 +3733,7 @@ typedef $$FuelLogsTableUpdateCompanionBuilder = FuelLogsCompanion Function({
   Value<int> id,
   Value<int> vehicleId,
   Value<DateTime> loggedAt,
+  Value<String?> fuelType,
   Value<int> odometer,
   Value<double> totalCost,
   Value<double> pricePerLiter,
@@ -3660,6 +3783,11 @@ class $$FuelLogsTableFilterComposer
 
   ColumnFilters<DateTime> get loggedAt => $composableBuilder(
     column: $table.loggedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fuelType => $composableBuilder(
+    column: $table.fuelType,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3751,6 +3879,11 @@ class $$FuelLogsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get fuelType => $composableBuilder(
+    column: $table.fuelType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get odometer => $composableBuilder(
     column: $table.odometer,
     builder: (column) => ColumnOrderings(column),
@@ -3834,6 +3967,9 @@ class $$FuelLogsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get loggedAt =>
       $composableBuilder(column: $table.loggedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get fuelType =>
+      $composableBuilder(column: $table.fuelType, builder: (column) => column);
 
   GeneratedColumn<int> get odometer =>
       $composableBuilder(column: $table.odometer, builder: (column) => column);
@@ -3925,6 +4061,7 @@ class $$FuelLogsTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<int> vehicleId = const Value.absent(),
                 Value<DateTime> loggedAt = const Value.absent(),
+                Value<String?> fuelType = const Value.absent(),
                 Value<int> odometer = const Value.absent(),
                 Value<double> totalCost = const Value.absent(),
                 Value<double> pricePerLiter = const Value.absent(),
@@ -3938,6 +4075,7 @@ class $$FuelLogsTableTableManager
                 id: id,
                 vehicleId: vehicleId,
                 loggedAt: loggedAt,
+                fuelType: fuelType,
                 odometer: odometer,
                 totalCost: totalCost,
                 pricePerLiter: pricePerLiter,
@@ -3953,6 +4091,7 @@ class $$FuelLogsTableTableManager
                 Value<int> id = const Value.absent(),
                 required int vehicleId,
                 required DateTime loggedAt,
+                Value<String?> fuelType = const Value.absent(),
                 required int odometer,
                 required double totalCost,
                 required double pricePerLiter,
@@ -3966,6 +4105,7 @@ class $$FuelLogsTableTableManager
                 id: id,
                 vehicleId: vehicleId,
                 loggedAt: loggedAt,
+                fuelType: fuelType,
                 odometer: odometer,
                 totalCost: totalCost,
                 pricePerLiter: pricePerLiter,

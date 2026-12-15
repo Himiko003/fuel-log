@@ -8,6 +8,7 @@ class FuelLogs extends Table {
   IntColumn get vehicleId =>
       integer().references(Vehicles, #id, onDelete: KeyAction.cascade)();
   DateTimeColumn get loggedAt => dateTime()();
+  TextColumn get fuelType => text().nullable()();
   IntColumn get odometer => integer()();
   RealColumn get totalCost => real()();
   RealColumn get pricePerLiter => real()();

@@ -77,6 +77,7 @@ class VehicleRepository {
             ),
             fuelType: Value(cleanFuel),
             initialOdometer: Value(initialOdometer),
+            currentOdometer: Value(initialOdometer),
             tankCapacity: Value(tankCapacity),
           ),
         );

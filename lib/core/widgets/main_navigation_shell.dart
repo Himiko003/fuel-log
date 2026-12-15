@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../app/router/app_routes.dart';
 import '../../app/theme/app_spacing.dart';
 import '../constants/app_strings.dart';
 import 'quick_add_sheet.dart';
@@ -22,17 +23,11 @@ class MainNavigationShell extends StatelessWidget {
   void _openQuickAdd(BuildContext context) {
     QuickAddSheet.show(
       context,
-      onAddFuel: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Form Pengisian BBM akan hadir di Fase 2.'),
-          ),
-        );
-      },
+      onAddFuel: () => context.push(AppRoutes.addFuel),
       onAddService: () {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Form Servis & Perawatan akan hadir di Fase 2.'),
+            content: Text('Form Servis & Perawatan akan hadir di Fase 2C.3.'),
           ),
         );
       },

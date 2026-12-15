@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/widgets/main_navigation_shell.dart';
 import '../../features/activity/presentation/activity_screen.dart';
 import '../../features/dashboard/presentation/home_screen.dart';
+import '../../features/fuel_log/presentation/add_fuel_screen.dart';
 import '../../features/garage/presentation/garage_screen.dart';
 import '../../features/insights/presentation/insights_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
@@ -33,6 +34,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.vehicleSetup,
         name: 'vehicleSetup',
         builder: (context, state) => const VehicleSetupScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.addFuel,
+        name: 'addFuel',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const AddFuelScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

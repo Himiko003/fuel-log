@@ -48,7 +48,7 @@ FuelLog embodies **Modern Automotive Minimalism**: crisp instrument-cluster clar
 
 ## 3. Typography
 
-- **Font Family:** `Plus Jakarta Sans` (bundled via `google_fonts` or local asset; fallback to system sans-serif if offline font cache is unavailable—local font assets recommended for 100% offline reliability).
+- **Font Family:** `Plus Jakarta Sans` (bundled locally in `assets/fonts/PlusJakartaSans.ttf` for 100% offline reliability).
 
 ### Type Scale
 | Role | Size / Line Height | Weight | Usage |

@@ -14,6 +14,11 @@ abstract final class AppFormatters {
 
   static final NumberFormat _decimalFormat = NumberFormat('#,##0.##', 'id_ID');
 
+  static final NumberFormat _volumePrecisionFormat = NumberFormat(
+    '#,##0.###',
+    'id_ID',
+  );
+
   static final NumberFormat _efficiencyFormat = NumberFormat(
     '#,##0.0',
     'id_ID',
@@ -43,6 +48,18 @@ abstract final class AppFormatters {
   /// Formats fuel volume in liters (e.g., `35,5 L`).
   static String formatVolume(double liters) =>
       '${_decimalFormat.format(liters)} L';
+
+  /// Formats fuel volume up to 3 decimals without trailing zeros (e.g., `4,125 L`).
+  static String formatVolumePrecise(double liters) =>
+      '${_volumePrecisionFormat.format(liters)} L';
+
+  /// Formats a decimal number for pre-filling Indonesian input fields (e.g., `4,125`).
+  static String formatDecimalInput(double value) =>
+      _volumePrecisionFormat.format(value);
+
+  /// Formats time in `HH:mm` (e.g., `09:45`).
+  static String formatTime(DateTime date) =>
+      DateFormat('HH:mm', 'id_ID').format(date);
 
   /// Formats fuel efficiency in km/L (e.g., `14,2 km/L`).
   static String formatEfficiency(double kmPerLiter) =>

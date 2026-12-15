@@ -4,7 +4,7 @@ This document tracks the phased development roadmap for FuelLog v1.0.
 
 ---
 
-## Phase 1: Foundation & Architecture (Current Phase)
+## Phase 1: Foundation & Architecture — Completed
 **Goal:** Establish project documentation, dependencies, feature-first folder structure, design system, navigation shell, Drift database schema, and foundational tests.
 
 ### Checklist
@@ -38,43 +38,59 @@ This document tracks the phased development roadmap for FuelLog v1.0.
 - [x] Unit & widget tests covering aggregation, vehicle isolation, reactive updates, 320–360dp responsiveness, and light/dark themes.
 - [x] Phase 2B minor UI polish: scooter/motorcycle silhouette, 50dp quick action buttons, 24dp/11.5sp bottom navigation, and 25sp semibold `MetricTile` values.
 
-## Phase 2C: Core Logging & Multi-Vehicle Garage
-**Goal:** Implement Fuel Log & Service Log forms and full Garage vehicle management.
-- Garage vehicle CRUD and active vehicle switcher.
-- Add/Edit/Delete Fuel Log form with automatic volume/cost calculation and full/partial tank toggle.
-- Add/Edit/Delete Service Log form with category chips.
-- Repository & validation unit tests.
+## Phase 2C: Add Fuel & Add Service
+**Goal:** Implement full end-to-end fuel and service transaction logging.
+
+### Phase 2C.1: Repository, Data Layer & Business Logic — Completed
+- [x] Roadmap & `google_fonts` cleanup.
+- [x] Drift schema v2 migration (`vehicles.currentOdometer`, `fuel_logs.fuelType`) with deterministic backfill and migration test.
+- [x] `FuelCalculator` (cost-based & volume-based, finite positive validation, rounding policy).
+- [x] `OdometerConsistencyService` (shared cross-table validation & atomic `currentOdometer` reconciliation).
+- [x] `FuelLogRepository` & `ServiceLogRepository` (vehicle-isolated CRUD + Riverpod providers).
+- [x] Comprehensive unit & integration tests (`flutter analyze`, `flutter test`, `flutter build web` passing).
+
+### Phase 2C.2: Add Fuel Screen — Completed
+- [x] `AddFuelScreen` (sections A–H: header with unsaved-changes guard, locked active vehicle card, `Nominal`/`Liter` mode switching + receipt-exact toggle, fuel presets + custom type + latest price suggestion, real-time calculation summary, odometer/date/time/full-tank `false` default, SPBU/notes, save summary & tank-capacity warning).
+- [x] Wired `HomeScreen` (`Catat BBM`) and `QuickAddSheet` (`Catat Pengisian BBM`) to `/add-fuel` route (`Catat Servis` remains on Phase 2C.3 notice).
+- [x] Widget & integration tests covering modes, receipt rounding, tank warning, locked vehicle, duplicate submission guard, 320dp + 1.25x text scale, dark mode, and reactive dashboard updates.
+
+### Phase 2C.3: Add Service Screen
+- Add/Edit/Delete Service Log UI with `ServiceCategory` chips, `Rp0` warranty/free support, and validation feedback.
+
+### Phase 2C.4: Integration, Testing & Polish
+- Wire `QuickAddSheet` and Home Quick Actions (`Catat BBM`, `Catat Servis`) to the logging screens, plus end-to-end tests.
 
 ---
 
-## Phase 3: Dashboard & Unified Activity History
-**Goal:** Deliver the daily-use Home dashboard and Activity feed.
-- Home Dashboard: active vehicle header, monthly expense KPI, latest valid `km/L` (with insufficient-data guard), next reminder preview, recent transactions.
-- Activity Screen: unified chronological stream of Fuel + Service logs, type filter chips, search, detail view, edit/delete.
-- Integration tests for full-to-full efficiency display on dashboard.
+## Phase 2D: Activity & Transaction Detail
+**Goal:** Unified chronological stream of Fuel + Service logs, type filter chips, search, detail view, edit/delete.
 
 ---
 
-## Phase 4: Insights & Analytics
-**Goal:** Visualize spending and efficiency trends with FL Chart.
-- Monthly expense bar chart (Fuel vs. Service).
-- Full-to-full fuel efficiency (`km/L`) line chart.
-- Cost per km (`IDR/km`) and service category breakdown.
-- Timeframe filter (3M, 6M, 1Y, All) and empty-state handling.
+## Phase 2E: Insights & Statistics
+**Goal:** Visualize spending and efficiency trends with FL Chart (monthly expense bar chart, `km/L` line chart, `Rp/km` & category breakdown, timeframe filter).
 
 ---
 
-## Phase 5: Maintenance Reminders, Notifications & Settings
-**Goal:** Proactive maintenance tracking and app preferences.
-- Reminders CRUD (date-based, odometer-based, combined).
-- `flutter_local_notifications` scheduling & permission handling.
-- Odometer-based due calculation against latest vehicle odometer.
-- Settings screen (Theme mode switcher, notification preferences, about/version).
+## Phase 2F: Garage, Maintenance & Settings
+**Goal:** Multi-vehicle CRUD in Garage, active vehicle management, basic maintenance preview, and Settings (theme mode persistence, preferences, app info).
 
 ---
 
-## Phase 6: Polish, QA & Release Readiness
-**Goal:** Final hardening for v1.0 offline release.
-- Edge-case testing (zero vehicles, partial-only fuel logs, large numbers, dark mode contrast).
-- Performance profiling and smooth transitions.
-- App icon, splash screen, and release build verification.
+## Phase 3: Remaining Core Functionality
+**Goal:** Complete cross-tab integration, edge-case handling, and full-to-full dashboard/activity consistency.
+
+---
+
+## Phase 4: Analytics & Maintenance Integration
+**Goal:** Complete Reminders CRUD (date-based, odometer-based, combined) and `flutter_local_notifications` scheduling & permissions.
+
+---
+
+## Phase 5: Testing & Polishing
+**Goal:** Edge-case testing (zero vehicles, partial-only fuel logs, large numbers, dark mode contrast, 320–430dp responsiveness) and performance profiling.
+
+---
+
+## Phase 6: Release Preparation
+**Goal:** App icon, splash polish, and release build verification for offline v1.0.

@@ -195,8 +195,7 @@ class HomeScreen extends ConsumerWidget {
           children: [
             Expanded(
               child: FilledButton.icon(
-                onPressed: () =>
-                    _showPhase2CNotice(context, AppStrings.quickAddFuelTitle),
+                onPressed: () => context.push(AppRoutes.addFuel),
                 style: FilledButton.styleFrom(
                   minimumSize: const Size(0, 50),
                   padding: const EdgeInsets.symmetric(
@@ -267,28 +266,35 @@ class _BrandHeader extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  'Fuel',
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    'Fuel',
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-                Text(
-                  'Log',
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w700,
+                  Text(
+                    'Log',
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-              ],
-            ),
-            Text('Manajemen Kendaraan', style: theme.textTheme.labelSmall),
-          ],
+                ],
+              ),
+              Text(
+                'Manajemen Kendaraan',
+                style: theme.textTheme.labelSmall,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
         ),
         IconButton(
           onPressed: onBellTap,

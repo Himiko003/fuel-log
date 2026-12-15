@@ -76,6 +76,7 @@ Foreign keys are enabled on every SQLite connection via `PRAGMA foreign_keys = O
 | `plateNumber` | `TEXT` | `NULLABLE` | Optional license plate |
 | `fuelType` | `TEXT` | `NOT NULL DEFAULT 'Pertamax'` | Default fuel label |
 | `initialOdometer` | `INTEGER` | `NOT NULL DEFAULT 0` | `>= 0` |
+| `currentOdometer` | `INTEGER` | `NOT NULL DEFAULT 0` | Reconciled atomically from `initialOdometer` + logs (v2) |
 | `tankCapacity` | `REAL` | `NULLABLE` | Liters, `> 0` if set |
 | `isArchived` | `INTEGER (BOOL)` | `NOT NULL DEFAULT 0` | Soft archive support |
 | `createdAt` | `DATETIME` | `NOT NULL` | |
@@ -87,6 +88,7 @@ Foreign keys are enabled on every SQLite connection via `PRAGMA foreign_keys = O
 | `id` | `INTEGER` | `PK, AUTOINCREMENT` | |
 | `vehicleId` | `INTEGER` | `NOT NULL, FK -> vehicles.id ON DELETE CASCADE` | Indexed |
 | `loggedAt` | `DATETIME` | `NOT NULL` | Transaction timestamp |
+| `fuelType` | `TEXT` | `NULLABLE` | Fuel label for this fill-up (added in v2) |
 | `odometer` | `INTEGER` | `NOT NULL` | Kilometers (`>= 0`) |
 | `totalCost` | `REAL` | `NOT NULL` | IDR (`> 0`) |
 | `pricePerLiter` | `REAL` | `NOT NULL` | IDR/L (`> 0`) |
@@ -147,8 +149,9 @@ Foreign keys are enabled on every SQLite connection via `PRAGMA foreign_keys = O
 - **Reminders:** At least one of `targetDate` or `targetOdometer` must be present matching `triggerType`.
 
 ### 4.3 Schema Migrations
-- `schemaVersion` starts at `1`.
-- Future schema changes will increment `schemaVersion` and implement deterministic `MigrationStrategy.onUpgrade` steps with unit tests using Drift's in-memory database.
+- `schemaVersion` is `2` (upgraded from `1`).
+- `v1 -> v2`: Adds `vehicles.current_odometer` (deterministically backfilled as `MAX(initial_odometer, MAX(fuel_logs.odometer), MAX(service_logs.odometer))`) and `fuel_logs.fuel_type` (nullable, preserving historical rows without fabricating values).
+- Verified with an in-memory migration test (`app_database_migration_test.dart`) with `PRAGMA foreign_keys = ON`.
 
 ### 4.4 Dashboard Period Assignment (Home)
 - Full-to-full fuel efficiency (`km/L`) and fuel cost per kilometer (`Rp/km`) are assigned to the calendar month of the closing full-tank log (`interval.endDate`), so metrics reflect completed measurement intervals without dividing unrelated monthly totals.
