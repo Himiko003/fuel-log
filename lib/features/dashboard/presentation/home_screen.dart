@@ -25,12 +25,6 @@ import 'widgets/vehicle_switcher_sheet.dart';
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
-  void _showPhase2CNotice(BuildContext context, String featureName) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$featureName akan tersedia di Fase 2C.')),
-    );
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vehiclesAsync = ref.watch(vehiclesStreamProvider);
@@ -214,10 +208,7 @@ class HomeScreen extends ConsumerWidget {
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: () => _showPhase2CNotice(
-                  context,
-                  AppStrings.quickAddServiceTitle,
-                ),
+                onPressed: () => context.push(AppRoutes.addService),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(0, 50),
                   padding: const EdgeInsets.symmetric(

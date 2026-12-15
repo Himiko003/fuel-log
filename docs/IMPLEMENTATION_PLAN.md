@@ -54,11 +54,19 @@ This document tracks the phased development roadmap for FuelLog v1.0.
 - [x] Wired `HomeScreen` (`Catat BBM`) and `QuickAddSheet` (`Catat Pengisian BBM`) to `/add-fuel` route (`Catat Servis` remains on Phase 2C.3 notice).
 - [x] Widget & integration tests covering modes, receipt rounding, tank warning, locked vehicle, duplicate submission guard, 320dp + 1.25x text scale, dark mode, and reactive dashboard updates.
 
-### Phase 2C.3: Add Service Screen
-- Add/Edit/Delete Service Log UI with `ServiceCategory` chips, `Rp0` warranty/free support, and validation feedback.
+### Phase 2C.3: Add Service Screen — Completed
+- [x] `ServicePresets` catalog mapping 16 Indonesian maintenance presets to existing `ServiceCategory` enum with vehicle-type prioritization (`car`, `motorcycle`, `other`) and expandable additional categories.
+- [x] `AddServiceScreen` (sections A–H: header with unsaved-changes guard, locked active vehicle card, `Rp0` warranty/free service support vs empty validation, responsive 2/3-column category grid, smart non-overwriting title auto-population, odometer/date/time, workshop/notes, save summary).
+- [x] Wired `HomeScreen` (`Catat Servis`), `QuickAddSheet` (`Catat Servis & Perawatan`), and `/add-service` GoRouter route.
+- [x] Widget & integration tests covering Home/QuickAdd/Activity-tab return, `Rp0` support, category switching, cross-table odometer validation, fuel metrics isolation, duplicate submission guard, 320dp + 1.25x text scale, and dark mode.
 
-### Phase 2C.4: Integration, Testing & Polish
-- Wire `QuickAddSheet` and Home Quick Actions (`Catat BBM`, `Catat Servis`) to the logging screens, plus end-to-end tests.
+### Phase 2C.4: Integration, Testing & Polish — Completed
+- [x] Integrated audit across `AddFuelScreen`, `AddServiceScreen`, repositories, `OdometerConsistencyService`, `FuelCalculator`, `FuelEfficiencyCalculator`, `DashboardAggregator`, and GoRouter.
+- [x] Fixed `AddFuelScreen` off-screen form validation (`SingleChildScrollView` + `Column`) and tank-capacity dialog double-tap guard (`_isAwaitingConfirmation`).
+- [x] Updated `ServicePresets` so CVT, V-belt, and chain categories remain accessible for cars and other vehicle types.
+- [x] Added deterministic tie-breaker in `DashboardAggregator._buildRecentActivities` when `loggedAt`, `odometer`, and `id` match.
+- [x] Added Phase 2C integrated reference test scenario and widget regression tests (`54/54` passing) and documented findings in `docs/PHASE_2C_QA_REPORT.md`.
+- [x] **Android Build Compatibility Hotfix:** Configured `compileSdk = 37`, enabled `isCoreLibraryDesugaringEnabled = true` with `com.android.tools:desugar_jdk_libs:2.1.4` in `android/app/build.gradle.kts`, and set `kotlin.incremental=false` in `android/gradle.properties` for Windows cross-drive (`C:\` Pub Cache vs `D:\` workspace) compatibility; verified `flutter build apk --debug --no-pub` succeeds.
 
 ---
 

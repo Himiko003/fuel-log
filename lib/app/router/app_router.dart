@@ -11,6 +11,7 @@ import '../../features/insights/presentation/insights_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/onboarding/presentation/splash_screen.dart';
 import '../../features/onboarding/presentation/vehicle_setup_screen.dart';
+import '../../features/service_log/presentation/add_service_screen.dart';
 import 'app_routes.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -40,6 +41,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'addFuel',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) => const AddFuelScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.addService,
+        name: 'addService',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const AddServiceScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

@@ -10,4 +10,5 @@ abstract final class AppRoutes {
   static const String garage = '/garage';
 
   static const String addFuel = '/add-fuel';
+  static const String addService = '/add-service';
 }

@@ -441,7 +441,11 @@ abstract final class DashboardAggregator {
       if (dateCmp != 0) return dateCmp;
       final odoCmp = b.odometer.compareTo(a.odometer);
       if (odoCmp != 0) return odoCmp;
-      return b.id.compareTo(a.id);
+      final idCmp = b.id.compareTo(a.id);
+      if (idCmp != 0) return idCmp;
+      // Deterministic tie-breaker when FuelLog and ServiceLog share timestamp, odometer, and ID.
+      if (a.isFuel != b.isFuel) return a.isFuel ? 1 : -1;
+      return 0;
     });
 
     return items.take(3).toList();

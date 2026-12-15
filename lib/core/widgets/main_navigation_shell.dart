@@ -24,13 +24,7 @@ class MainNavigationShell extends StatelessWidget {
     QuickAddSheet.show(
       context,
       onAddFuel: () => context.push(AppRoutes.addFuel),
-      onAddService: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Form Servis & Perawatan akan hadir di Fase 2C.3.'),
-          ),
-        );
-      },
+      onAddService: () => context.push(AppRoutes.addService),
     );
   }
 

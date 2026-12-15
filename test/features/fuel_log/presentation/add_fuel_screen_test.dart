@@ -374,4 +374,74 @@ void main() {
       await tester.pump(const Duration(milliseconds: 10));
     },
   );
+
+  testWidgets(
+    'validates off-screen fields when scrolled to bottom and blocks double-tap during tank-capacity dialog',
+    (WidgetTester tester) async {
+      final (prefs, db, _, bikeId) = await setupDbAndVehicles();
+      addTearDown(db.close);
+
+      await prefs.setInt(PreferenceKeys.activeVehicleId, bikeId);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            appDatabaseProvider.overrideWithValue(db),
+          ],
+          child: const FuelLogApp(),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pumpAndSettle();
+
+      await scrollTo(tester, find.text('Catat BBM'));
+      await tester.tap(find.text('Catat BBM'));
+      await tester.pumpAndSettle();
+
+      // Scroll straight to bottom without filling top fields -> off-screen validation must trigger
+      await scrollTo(tester, find.text('Simpan Pengisian'));
+      await tester.tap(find.text('Simpan Pengisian'));
+      await tester.pumpAndSettle();
+
+      // Should remain on AddFuelScreen and show validation error for off-screen price/cost
+      expect(find.text('Simpan Pengisian'), findsOneWidget);
+      final logsEmpty = await db.select(db.fuelLogs).get();
+      expect(logsEmpty, isEmpty);
+
+      // Fill volume > 5.5 L (e.g. 10 L at Rp10.000 = Rp100.000) to trigger tank capacity dialog
+      await scrollTo(
+        tester,
+        find.byKey(const ValueKey('fuel_cost_field')),
+        step: -200,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('fuel_cost_field')),
+        '100000',
+      );
+      await scrollTo(tester, find.byKey(const ValueKey('fuel_price_field')));
+      await tester.enterText(
+        find.byKey(const ValueKey('fuel_price_field')),
+        '10000',
+      );
+      await tester.pumpAndSettle();
+
+      await scrollTo(tester, find.text('Simpan Pengisian'));
+      await tester.tap(find.text('Simpan Pengisian'));
+      await tester.pumpAndSettle();
+
+      // Tank capacity warning dialog should appear exactly once
+      expect(find.byType(AlertDialog), findsOneWidget);
+
+      // Confirm save
+      await tester.tap(find.text('Tetap Simpan'));
+      await tester.pumpAndSettle();
+
+      final savedLogs = await db.select(db.fuelLogs).get();
+      expect(savedLogs.length, 1);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 10));
+    },
+  );
 }

@@ -52,6 +52,7 @@ class _AddFuelScreenState extends ConsumerState<AddFuelScreen> {
   bool _initializedForVehicle = false;
   bool _isProgrammaticUpdate = false;
   bool _isDirty = false;
+  bool _isAwaitingConfirmation = false;
   bool _isSaving = false;
 
   _FuelInputMode _inputMode = _FuelInputMode.nominal;
@@ -343,7 +344,7 @@ class _AddFuelScreenState extends ConsumerState<AddFuelScreen> {
   }
 
   Future<void> _submit(Vehicle vehicle) async {
-    if (_isSaving) return;
+    if (_isSaving || _isAwaitingConfirmation) return;
     setState(() => _submitError = null);
 
     if (!_formKey.currentState!.validate()) return;
@@ -366,28 +367,36 @@ class _AddFuelScreenState extends ConsumerState<AddFuelScreen> {
 
     if (vehicle.tankCapacity != null &&
         calc.volumeLiters > vehicle.tankCapacity!) {
-      final proceed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Volume melebihi kapasitas tangki'),
-          content: Text(
-            'Volume pengisian (${AppFormatters.formatVolumePrecise(calc.volumeLiters)}) '
-            'melebihi kapasitas tangki kendaraan (${AppFormatters.formatVolumePrecise(vehicle.tankCapacity!)}). '
-            'Tetap simpan catatan ini?',
+      _isAwaitingConfirmation = true;
+      bool? proceed;
+      try {
+        proceed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Volume melebihi kapasitas tangki'),
+            content: Text(
+              'Volume pengisian (${AppFormatters.formatVolumePrecise(calc.volumeLiters)}) '
+              'melebihi kapasitas tangki kendaraan (${AppFormatters.formatVolumePrecise(vehicle.tankCapacity!)}). '
+              'Tetap simpan catatan ini?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('Periksa Lagi'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('Tetap Simpan'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Periksa Lagi'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Tetap Simpan'),
-            ),
-          ],
-        ),
-      );
-      if (proceed != true || !mounted) return;
+        );
+      } finally {
+        _isAwaitingConfirmation = false;
+      }
+      if (proceed != true || !mounted) {
+        return;
+      }
     }
 
     setState(() => _isSaving = true);
@@ -533,7 +542,7 @@ class _AddFuelScreenState extends ConsumerState<AddFuelScreen> {
 
     return Form(
       key: _formKey,
-      child: ListView(
+      child: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.lg,
@@ -541,521 +550,528 @@ class _AddFuelScreenState extends ConsumerState<AddFuelScreen> {
           AppSpacing.lg,
           AppSpacing.xxl,
         ),
-        children: [
-          // B. Compact Active Vehicle Card
-          AppCard(
-            backgroundColor: AppColors.deepForest,
-            borderColor: AppColors.primary.withValues(alpha: 0.4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        vehicle.name,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: AppColors.darkTextPrimary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (brandModel.isNotEmpty) ...[
-                        const SizedBox(height: 2),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // B. Compact Active Vehicle Card
+            AppCard(
+              backgroundColor: AppColors.deepForest,
+              borderColor: AppColors.primary.withValues(alpha: 0.4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          brandModel,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: AppColors.darkTextSecondary,
+                          vehicle.name,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: AppColors.darkTextPrimary,
+                            fontWeight: FontWeight.w700,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                      ],
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        'Odometer terkini: ${AppFormatters.formatOdometer(vehicle.currentOdometer)}',
-                        style: AppTypography.tabular(
-                          theme.textTheme.labelSmall!.copyWith(
-                            color: AppColors.mint,
+                        if (brandModel.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            brandModel,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: AppColors.darkTextSecondary,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          'Odometer terkini: ${AppFormatters.formatOdometer(vehicle.currentOdometer)}',
+                          style: AppTypography.tabular(
+                            theme.textTheme.labelSmall!.copyWith(
+                              color: AppColors.mint,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  VehicleSilhouette(type: vehicle.type, size: 56),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+
+            // C. Input Mode Segmented Selector
+            Text('Mode Input', style: theme.textTheme.labelLarge),
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                Expanded(
+                  child: _ModeButton(
+                    label: 'Nominal',
+                    selected: _inputMode == _FuelInputMode.nominal,
+                    onTap: () => _switchMode(_FuelInputMode.nominal),
                   ),
                 ),
-                const SizedBox(width: AppSpacing.md),
-                VehicleSilhouette(type: vehicle.type, size: 56),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: _ModeButton(
+                    label: 'Liter',
+                    selected: _inputMode == _FuelInputMode.liter,
+                    onTap: () => _switchMode(_FuelInputMode.liter),
+                  ),
+                ),
               ],
             ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-
-          // C. Input Mode Segmented Selector
-          Text('Mode Input', style: theme.textTheme.labelLarge),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: [
-              Expanded(
-                child: _ModeButton(
-                  label: 'Nominal',
-                  selected: _inputMode == _FuelInputMode.nominal,
-                  onTap: () => _switchMode(_FuelInputMode.nominal),
-                ),
+            const SizedBox(height: AppSpacing.sm),
+            AppCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
               ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: _ModeButton(
-                  label: 'Liter',
-                  selected: _inputMode == _FuelInputMode.liter,
-                  onTap: () => _switchMode(_FuelInputMode.liter),
+              child: SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  'Sesuaikan nilai aktual struk',
+                  style: theme.textTheme.bodyLarge,
                 ),
+                subtitle: Text(
+                  'Isi total, harga/L, dan volume langsung dari struk SPBU.',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                value: _useReceiptExact,
+                onChanged: _toggleReceiptExact,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+
+            // D. Fuel Information
+            Text('Jenis BBM', style: theme.textTheme.labelLarge),
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: _fuelPresets.map((fuel) {
+                final selected = _selectedFuelChip == fuel;
+                return ChoiceChip(
+                  label: Text(fuel),
+                  selected: selected,
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  selectedColor: theme.colorScheme.primaryContainer,
+                  labelStyle: theme.textTheme.labelLarge?.copyWith(
+                    color: selected
+                        ? theme.colorScheme.onPrimaryContainer
+                        : theme.colorScheme.onSurfaceVariant,
+                  ),
+                  side: BorderSide(
+                    color: selected
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.outline,
+                  ),
+                  onSelected: (_) {
+                    setState(() {
+                      _selectedFuelChip = fuel;
+                      _isDirty = true;
+                      _submitError = null;
+                    });
+                    _loadSuggestedPrice(vehicle.id, _effectiveFuelType);
+                  },
+                );
+              }).toList(),
+            ),
+            if (_selectedFuelChip == 'Lainnya') ...[
+              const SizedBox(height: AppSpacing.md),
+              TextFormField(
+                controller: _customFuelController,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Nama Jenis BBM',
+                  hintText: 'Contoh: Shell Super',
+                ),
+                validator: (value) =>
+                    AppValidators.validateRequiredText(value, 'Jenis BBM'),
               ),
             ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          AppCard(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.xs,
-            ),
-            child: SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                'Sesuaikan nilai aktual struk',
-                style: theme.textTheme.bodyLarge,
-              ),
-              subtitle: Text(
-                'Isi total, harga/L, dan volume langsung dari struk SPBU.',
-                style: theme.textTheme.bodyMedium,
-              ),
-              value: _useReceiptExact,
-              onChanged: _toggleReceiptExact,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
+            const SizedBox(height: AppSpacing.lg),
 
-          // D. Fuel Information
-          Text('Jenis BBM', style: theme.textTheme.labelLarge),
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: _fuelPresets.map((fuel) {
-              final selected = _selectedFuelChip == fuel;
-              return ChoiceChip(
-                label: Text(fuel),
-                selected: selected,
-                materialTapTargetSize: MaterialTapTargetSize.padded,
-                selectedColor: theme.colorScheme.primaryContainer,
-                labelStyle: theme.textTheme.labelLarge?.copyWith(
-                  color: selected
-                      ? theme.colorScheme.onPrimaryContainer
-                      : theme.colorScheme.onSurfaceVariant,
-                ),
-                side: BorderSide(
-                  color: selected
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.outline,
-                ),
-                onSelected: (_) {
-                  setState(() {
-                    _selectedFuelChip = fuel;
-                    _isDirty = true;
-                    _submitError = null;
-                  });
-                  _loadSuggestedPrice(vehicle.id, _effectiveFuelType);
+            if (_useReceiptExact || _inputMode == _FuelInputMode.nominal) ...[
+              _FieldLabel(
+                label: 'Total Pembayaran',
+                helper: !_useReceiptExact ? 'Input utama' : null,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              TextFormField(
+                key: const ValueKey('fuel_cost_field'),
+                controller: _costController,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.next,
+                inputFormatters: const [IndonesianCurrencyInputFormatter()],
+                style: AppTypography.tabular(theme.textTheme.headlineMedium!),
+                decoration: const InputDecoration(hintText: 'Rp50.000'),
+                validator: (value) {
+                  final parsed = AppFormatters.parseCurrency(value)?.toDouble();
+                  return AppValidators.validatePositiveDouble(
+                    parsed,
+                    'Total pembayaran',
+                  );
                 },
-              );
-            }).toList(),
-          ),
-          if (_selectedFuelChip == 'Lainnya') ...[
-            const SizedBox(height: AppSpacing.md),
-            TextFormField(
-              controller: _customFuelController,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Nama Jenis BBM',
-                hintText: 'Contoh: Shell Super',
               ),
-              validator: (value) =>
-                  AppValidators.validateRequiredText(value, 'Jenis BBM'),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: AppSpacing.lg),
+            ],
 
-          if (_useReceiptExact || _inputMode == _FuelInputMode.nominal) ...[
-            _FieldLabel(
-              label: 'Total Pembayaran',
-              helper: !_useReceiptExact ? 'Input utama' : null,
-            ),
+            if (_useReceiptExact || _inputMode == _FuelInputMode.liter) ...[
+              _FieldLabel(
+                label: 'Volume Pengisian (Liter)',
+                helper: !_useReceiptExact ? 'Input utama' : null,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              TextFormField(
+                key: const ValueKey('fuel_volume_field'),
+                controller: _volumeController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                textInputAction: TextInputAction.next,
+                inputFormatters: const [
+                  IndonesianDecimalInputFormatter(maxDecimalDigits: 3),
+                ],
+                style: AppTypography.tabular(theme.textTheme.headlineMedium!),
+                decoration: const InputDecoration(
+                  hintText: '4,125',
+                  suffixText: 'L',
+                ),
+                validator: (value) {
+                  final parsed = AppFormatters.parseDecimal(value);
+                  return AppValidators.validatePositiveDouble(
+                    parsed,
+                    'Volume BBM',
+                  );
+                },
+              ),
+              const SizedBox(height: AppSpacing.lg),
+            ],
+
+            const _FieldLabel(label: 'Harga per Liter'),
             const SizedBox(height: AppSpacing.sm),
             TextFormField(
-              key: const ValueKey('fuel_cost_field'),
-              controller: _costController,
+              key: const ValueKey('fuel_price_field'),
+              controller: _priceController,
               keyboardType: TextInputType.number,
               textInputAction: TextInputAction.next,
               inputFormatters: const [IndonesianCurrencyInputFormatter()],
-              style: AppTypography.tabular(theme.textTheme.headlineMedium!),
-              decoration: const InputDecoration(hintText: 'Rp50.000'),
+              style: AppTypography.tabular(theme.textTheme.titleMedium!),
+              decoration: const InputDecoration(hintText: 'Rp12.500'),
               validator: (value) {
                 final parsed = AppFormatters.parseCurrency(value)?.toDouble();
                 return AppValidators.validatePositiveDouble(
                   parsed,
-                  'Total pembayaran',
+                  'Harga per liter',
                 );
               },
             ),
-            const SizedBox(height: AppSpacing.lg),
-          ],
-
-          if (_useReceiptExact || _inputMode == _FuelInputMode.liter) ...[
-            _FieldLabel(
-              label: 'Volume Pengisian (Liter)',
-              helper: !_useReceiptExact ? 'Input utama' : null,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            TextFormField(
-              key: const ValueKey('fuel_volume_field'),
-              controller: _volumeController,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              textInputAction: TextInputAction.next,
-              inputFormatters: const [
-                IndonesianDecimalInputFormatter(maxDecimalDigits: 3),
-              ],
-              style: AppTypography.tabular(theme.textTheme.headlineMedium!),
-              decoration: const InputDecoration(
-                hintText: '4,125',
-                suffixText: 'L',
-              ),
-              validator: (value) {
-                final parsed = AppFormatters.parseDecimal(value);
-                return AppValidators.validatePositiveDouble(
-                  parsed,
-                  'Volume BBM',
-                );
-              },
-            ),
-            const SizedBox(height: AppSpacing.lg),
-          ],
-
-          const _FieldLabel(label: 'Harga per Liter'),
-          const SizedBox(height: AppSpacing.sm),
-          TextFormField(
-            key: const ValueKey('fuel_price_field'),
-            controller: _priceController,
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.next,
-            inputFormatters: const [IndonesianCurrencyInputFormatter()],
-            style: AppTypography.tabular(theme.textTheme.titleMedium!),
-            decoration: const InputDecoration(hintText: 'Rp12.500'),
-            validator: (value) {
-              final parsed = AppFormatters.parseCurrency(value)?.toDouble();
-              return AppValidators.validatePositiveDouble(
-                parsed,
-                'Harga per liter',
-              );
-            },
-          ),
-          if (_suggestedPricePerLiter != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: ActionChip(
-                avatar: const Icon(LucideIcons.history, size: 16),
-                label: Text(
-                  'Harga terakhir: ${AppFormatters.formatCurrencyCompact(_suggestedPricePerLiter!)}/L',
-                ),
-                onPressed: () => _applySuggestedPrice(_suggestedPricePerLiter!),
-              ),
-            ),
-          ],
-          const SizedBox(height: AppSpacing.xl),
-
-          // E. Fuel Calculation Summary
-          AppCard(
-            backgroundColor: theme.colorScheme.surfaceContainerHighest,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Ringkasan Kalkulasi', style: theme.textTheme.labelLarge),
-                const SizedBox(height: AppSpacing.md),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _SummaryPair(
-                        label:
-                            _inputMode == _FuelInputMode.nominal &&
-                                !_useReceiptExact
-                            ? 'Volume BBM (otomatis)'
-                            : 'Volume BBM',
-                        value: calc != null
-                            ? AppFormatters.formatVolumePrecise(
-                                calc.volumeLiters,
-                              )
-                            : '-',
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: _SummaryPair(
-                        label:
-                            _inputMode == _FuelInputMode.liter &&
-                                !_useReceiptExact
-                            ? 'Total Bayar (otomatis)'
-                            : 'Total Pembayaran',
-                        value: calc != null
-                            ? AppFormatters.formatCurrencyCompact(
-                                calc.totalCost,
-                              )
-                            : '-',
-                      ),
-                    ),
-                  ],
-                ),
-                if (roundingDiff != null) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    'Selisih pembulatan struk ${AppFormatters.formatCurrencyCompact(roundingDiff)} dari perkalian volume x harga. Nilai aktual struk tetap dipertahankan.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+            if (_suggestedPricePerLiter != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ActionChip(
+                  avatar: const Icon(LucideIcons.history, size: 16),
+                  label: Text(
+                    'Harga terakhir: ${AppFormatters.formatCurrencyCompact(_suggestedPricePerLiter!)}/L',
                   ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-
-          // F. Transaction Details
-          const _FieldLabel(label: 'Odometer Saat Ini (km)'),
-          const SizedBox(height: AppSpacing.sm),
-          TextFormField(
-            key: const ValueKey('fuel_odometer_field'),
-            controller: _odometerController,
-            keyboardType: TextInputType.number,
-            textInputAction: TextInputAction.next,
-            inputFormatters: const [IndonesianIntegerInputFormatter()],
-            style: AppTypography.tabular(theme.textTheme.bodyLarge!),
-            decoration: const InputDecoration(
-              hintText: '52.150',
-              suffixText: 'km',
-            ),
-            validator: (value) {
-              final raw = value?.trim() ?? '';
-              if (raw.isEmpty) return 'Odometer wajib diisi';
-              final parsed = AppFormatters.parseInteger(raw);
-              return AppValidators.validateNonNegativeInt(parsed, 'Odometer');
-            },
-          ),
-          const SizedBox(height: AppSpacing.lg),
-
-          Row(
-            children: [
-              Expanded(
-                child: _PickerTile(
-                  icon: LucideIcons.calendar,
-                  label: 'Tanggal',
-                  value: AppFormatters.formatDate(_loggedAt),
-                  onTap: _pickDate,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: _PickerTile(
-                  icon: LucideIcons.clock,
-                  label: 'Waktu',
-                  value: AppFormatters.formatTime(_loggedAt),
-                  onTap: _pickTime,
+                  onPressed: () =>
+                      _applySuggestedPrice(_suggestedPricePerLiter!),
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: AppSpacing.lg),
+            const SizedBox(height: AppSpacing.xl),
 
-          AppCard(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: AppSpacing.xs,
-            ),
-            child: SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: Text('Tangki Penuh', style: theme.textTheme.bodyLarge),
-              subtitle: Text(
-                'Data tangki penuh membantu menghitung efisiensi BBM secara akurat.',
-                style: theme.textTheme.bodyMedium,
-              ),
-              value: _isFullTank,
-              onChanged: (val) => setState(() {
-                _isFullTank = val;
-                _isDirty = true;
-              }),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-
-          // G. Optional Information
-          const _FieldLabel(label: 'Lokasi / Nama SPBU (opsional)'),
-          const SizedBox(height: AppSpacing.sm),
-          TextFormField(
-            controller: _stationController,
-            textInputAction: TextInputAction.next,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              hintText: 'Contoh: Pertamina Jl. Sudirman',
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-
-          const _FieldLabel(label: 'Catatan (opsional)'),
-          const SizedBox(height: AppSpacing.sm),
-          TextFormField(
-            controller: _notesController,
-            maxLines: 3,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              hintText: 'Catatan tambahan jika ada',
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-
-          if (_submitError != null) ...[
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: AppColors.error.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: AppColors.error),
-              ),
-              child: Row(
+            // E. Fuel Calculation Summary
+            AppCard(
+              backgroundColor: theme.colorScheme.surfaceContainerHighest,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
-                    LucideIcons.circleAlert,
-                    size: 18,
-                    color: AppColors.error,
+                  Text(
+                    'Ringkasan Kalkulasi',
+                    style: theme.textTheme.labelLarge,
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: Text(
-                      _submitError!,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface,
+                  const SizedBox(height: AppSpacing.md),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _SummaryPair(
+                          label:
+                              _inputMode == _FuelInputMode.nominal &&
+                                  !_useReceiptExact
+                              ? 'Volume BBM (otomatis)'
+                              : 'Volume BBM',
+                          value: calc != null
+                              ? AppFormatters.formatVolumePrecise(
+                                  calc.volumeLiters,
+                                )
+                              : '-',
+                        ),
                       ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: _SummaryPair(
+                          label:
+                              _inputMode == _FuelInputMode.liter &&
+                                  !_useReceiptExact
+                              ? 'Total Bayar (otomatis)'
+                              : 'Total Pembayaran',
+                          value: calc != null
+                              ? AppFormatters.formatCurrencyCompact(
+                                  calc.totalCost,
+                                )
+                              : '-',
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (roundingDiff != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      'Selisih pembulatan struk ${AppFormatters.formatCurrencyCompact(roundingDiff)} dari perkalian volume x harga. Nilai aktual struk tetap dipertahankan.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+
+            // F. Transaction Details
+            const _FieldLabel(label: 'Odometer Saat Ini (km)'),
+            const SizedBox(height: AppSpacing.sm),
+            TextFormField(
+              key: const ValueKey('fuel_odometer_field'),
+              controller: _odometerController,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.next,
+              inputFormatters: const [IndonesianIntegerInputFormatter()],
+              style: AppTypography.tabular(theme.textTheme.bodyLarge!),
+              decoration: const InputDecoration(
+                hintText: '52.150',
+                suffixText: 'km',
+              ),
+              validator: (value) {
+                final raw = value?.trim() ?? '';
+                if (raw.isEmpty) return 'Odometer wajib diisi';
+                final parsed = AppFormatters.parseInteger(raw);
+                return AppValidators.validateNonNegativeInt(parsed, 'Odometer');
+              },
+            ),
+            const SizedBox(height: AppSpacing.lg),
+
+            Row(
+              children: [
+                Expanded(
+                  child: _PickerTile(
+                    icon: LucideIcons.calendar,
+                    label: 'Tanggal',
+                    value: AppFormatters.formatDate(_loggedAt),
+                    onTap: _pickDate,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: _PickerTile(
+                    icon: LucideIcons.clock,
+                    label: 'Waktu',
+                    value: AppFormatters.formatTime(_loggedAt),
+                    onTap: _pickTime,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+
+            AppCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
+              ),
+              child: SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: Text('Tangki Penuh', style: theme.textTheme.bodyLarge),
+                subtitle: Text(
+                  'Data tangki penuh membantu menghitung efisiensi BBM secara akurat.',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                value: _isFullTank,
+                onChanged: (val) => setState(() {
+                  _isFullTank = val;
+                  _isDirty = true;
+                }),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+
+            // G. Optional Information
+            const _FieldLabel(label: 'Lokasi / Nama SPBU (opsional)'),
+            const SizedBox(height: AppSpacing.sm),
+            TextFormField(
+              controller: _stationController,
+              textInputAction: TextInputAction.next,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                hintText: 'Contoh: Pertamina Jl. Sudirman',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+
+            const _FieldLabel(label: 'Catatan (opsional)'),
+            const SizedBox(height: AppSpacing.sm),
+            TextFormField(
+              controller: _notesController,
+              maxLines: 3,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                hintText: 'Catatan tambahan jika ada',
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+
+            if (_submitError != null) ...[
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.error.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  border: Border.all(color: AppColors.error),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      LucideIcons.circleAlert,
+                      size: 18,
+                      color: AppColors.error,
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        _submitError!,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+            ],
+
+            // H. Save Summary & Primary CTA
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Total Pembayaran',
+                          style: theme.textTheme.bodyMedium,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Flexible(
+                        child: Text(
+                          calc != null
+                              ? AppFormatters.formatCurrencyCompact(
+                                  calc.totalCost,
+                                )
+                              : '-',
+                          style: AppTypography.tabular(
+                            theme.textTheme.titleMedium!.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Volume BBM',
+                          style: theme.textTheme.bodyMedium,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Flexible(
+                        child: Text(
+                          calc != null
+                              ? AppFormatters.formatVolumePrecise(
+                                  calc.volumeLiters,
+                                )
+                              : '-',
+                          style: AppTypography.tabular(
+                            theme.textTheme.titleMedium!,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: _isSaving ? null : () => _submit(vehicle),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 50),
+                      ),
+                      child: _isSaving
+                          ? Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: theme.colorScheme.onPrimary,
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                const Flexible(
+                                  child: Text(
+                                    'Menyimpan...',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : const Text(
+                              'Simpan Pengisian',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
           ],
-
-          // H. Save Summary & Primary CTA
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Total Pembayaran',
-                        style: theme.textTheme.bodyMedium,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Flexible(
-                      child: Text(
-                        calc != null
-                            ? AppFormatters.formatCurrencyCompact(
-                                calc.totalCost,
-                              )
-                            : '-',
-                        style: AppTypography.tabular(
-                          theme.textTheme.titleMedium!.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Volume BBM',
-                        style: theme.textTheme.bodyMedium,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Flexible(
-                      child: Text(
-                        calc != null
-                            ? AppFormatters.formatVolumePrecise(
-                                calc.volumeLiters,
-                              )
-                            : '-',
-                        style: AppTypography.tabular(
-                          theme.textTheme.titleMedium!,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: _isSaving ? null : () => _submit(vehicle),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 50),
-                    ),
-                    child: _isSaving
-                        ? Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: theme.colorScheme.onPrimary,
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.sm),
-                              const Flexible(
-                                child: Text(
-                                  'Menyimpan...',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            ],
-                          )
-                        : const Text(
-                            'Simpan Pengisian',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
