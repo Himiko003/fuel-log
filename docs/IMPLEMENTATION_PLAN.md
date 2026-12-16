@@ -106,6 +106,27 @@ This document tracks the phased development roadmap for FuelLog v1.0.
 ## Phase 2E: Insights & Statistics
 **Goal:** Visualize spending and efficiency trends with FL Chart (monthly expense bar chart, `km/L` line chart, `Rp/km` & category breakdown, timeframe filter).
 
+### 2E.1: Analytics Data Layer & Statistical Calculations
+- [x] Vehicle-scoped reactive history, shared Dashboard metrics, seven period choices, monthly series, comparison, service and fuel breakdowns.
+- [x] Historical odometer floor and deterministic fuel ID ordering, isolated reference and regression tests.
+- [x] Provider projections with a testable reference date. No schema or UI changes.
+
+### 2E.2: Insights Screen & Expense Charts
+- [x] Implemented Insights screen with shared vehicle switcher, seven period presets, a draft-only range picker, actual date bounds, expense hero and neutral comparable-period comparison.
+- [x] Implemented fl_chart stacked monthly expense viewport with a consistent axis, actual-value tooltips, zero buckets, accessible nominal details, and compact transaction statistics.
+- [x] Added widget/integration scenarios for reference data, empty and free-service states, period selection/cancellation, error retry, vehicle switching, reactive CRUD, navigation, and responsive Light/Dark layouts.
+- [x] Verifikasi T3 Code 16 Desember 2026: Flutter analyze 0 issue, 113/113 tes lulus, build web dan APK per ABI lulus. Sertifikat cocok dengan baseline Phase 2D.5.
+- [x] Hasil UAT Android diterima. Pengguna melaporkan pemeriksaan manual aman sejauh ini.
+- [x] Persetujuan pengguna diterima untuk Phase 2E.3. Lihat [laporan QA](PHASE_2E2_QA_REPORT.md).
+
+### 2E.3: Fuel Efficiency, Price & Distance Trends
+- [x] Ringkasan performa dan empat grafik bulanan mengikuti kendaraan aktif dan periode. Nilai kosong, jeda observasi dan perbandingan memakai kontrak domain 2E.1.
+- [x] Verifikasi 116/116 tes, analyzer, build web dan smoke test browser. [Laporan Phase 2E.3](PHASE_2E3_REPORT.md).
+- [ ] Persetujuan pengguna untuk memulai 2E.4.
+
+### 2E.4: Integration, Testing & Polish
+- [ ] Cross-tab QA, reactive CRUD, vehicle switching, responsive layouts, themes and runtime checks.
+
 ---
 
 ## Phase 2F: Garage, Maintenance & Settings

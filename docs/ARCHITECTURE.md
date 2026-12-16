@@ -156,3 +156,94 @@ Foreign keys are enabled on every SQLite connection via `PRAGMA foreign_keys = O
 ### 4.4 Dashboard Period Assignment (Home)
 - Full-to-full fuel efficiency (`km/L`) and fuel cost per kilometer (`Rp/km`) are assigned to the calendar month of the closing full-tank log (`interval.endDate`), so metrics reflect completed measurement intervals without dividing unrelated monthly totals.
 - Recorded monthly travel distance uses logged odometer deltas (`maxInMonth - baselineBeforeMonth` or `maxInMonth - minInMonth` when >= 2 logs exist in the month), never treating `vehicles.initialOdometer` as traveled distance.
+
+## 5. Insights data layer (Phase 2E.1)
+
+`AnalyticsRepository` receives the same `ActivityRepository` as Activity. Both
+Drift watches are filtered by vehicle ID. A Riverpod auto-disposed family keyed
+by vehicle ID and initial odometer builds one `VehicleHistory` per live scope.
+Changing dates reuses that history. Changing vehicles reads a separate family
+entry. `activeVehicleAnalyticsProvider` combines the selected period, history
+and overridable local reference date (refreshed at midnight). Loading and errors
+are AsyncValue states. Data with no active vehicle is null. An existing vehicle
+can have an empty summary and zero-spend months.
+
+The report exposes immutable months, summary and comparison. Provider projections
+for expense, price/volume, efficiency, distance, categories and comparisons read
+the same report. No chart classes, extra tables, new dependencies or migrations.
+Dashboard and Insights both use `VehicleHistory.between`, which calls
+`ActivityQueryProcessor.summarize`. The full history is intentionally available
+to find earlier fills, prior odometer observations and the current snapshot.
+Sorting takes O(n log n) per changed history. Binary searches locate slice
+boundaries, so monthly aggregation does not rescan all earlier rows per bucket.
+
+### Calendar and comparison
+
+- All windows use local [start, end) dates. Reuse Activity calendar bounds for
+  current month, previous month and inclusive custom days. Reject reversed
+  custom days. Rolling 3/6/12 calendar months include the current month.
+- All dates spans the first through last recorded months, with no buckets when
+  empty. Months use YYYY-MM, clipped to the selected window. Mark clipped and
+  unfinished months as partial. Missing months have zero expenses, counts and
+  purchased liters. Missing ratios and unsupported distances remain null.
+- Summaries follow the selected calendar window like Dashboard. Comparisons
+  have their own explicit boundaries. Completed presets compare adjacent blocks.
+  For incomplete presets, compare through today and the matching day of the
+  previous block's final month, clipping both days to the shorter month.
+  Custom comparisons stop at today and use the preceding equal number of
+  calendar days. All dates and future-only windows have no comparison.
+- Delta = current − previous. Percent = delta / previous × 100. A zero baseline
+  has no percentage. A missing measurement has no delta. Direction is numerical.
+
+### Derived statistics and integrity
+
+- Full-to-full samples sort by odometer, time, then ascending fuel row ID.
+  Exclude the opening fill, include partial and closing fills. Attribute whole
+  intervals to the closing date. Divide summed valid km by consumed liters, and
+  matched fuel cost by those km. Never average ratios or include service costs.
+- Divide stored fuel expense by purchased liters for weighted price, preserving
+  receipt rounding. A null recordedName denotes unrecorded fuel, never a vehicle
+  default. Preserve custom names and case. Service frequency and mean include
+  free jobs. Rank categories by count then enum name. Zero spending has no
+  percentage in analytics. Activity retains its existing zero-share convention.
+- Recorded km uses the period maximum minus the last earlier observation
+  (highest odometer for a time tie). Without an earlier observation, require
+  two rows and subtract the minimum. Equal readings measure zero. Missing
+  observations give null. Gaps are attributed to the next observed month, not
+  interpolated. Current odometer is the all-time maximum including the initial
+  baseline. Readings before vehicle creation can be lower. From creation onward
+  the initial floor applies even if a historical log precedes the new reading.
+
+### Handover regression checks
+
+Before the fixes, an initial 100 km with an older 50 km log admitted 75 km
+at creation. Reversing tied partial/full rows changed efficiency from 50 to
+100 km/L. Both cases now have regression tests. Keeping history is a measured
+performance consideration, not a demonstrated data defect. The synthetic
+10,000-row test covers in-memory grouping and reconciliation, not storage I/O
+or rendering. See `test/features/insights/` for isolated Drift and domain tests.
+
+## 6. Insights presentation (Phase 2E.2)
+
+Insights reads one vehicle-scoped AnalyticsReport per build. The expense hero,
+comparison, monthly chart, and transaction statistics use report projections,
+not duplicated domain calculations. The report adds a history-presence flag
+so no-history and filtered-empty states differ. The history family is exposed
+for targeted retry; no schema or persistence modifications.
+
+The independent selectedAnalyticsPeriodProvider is updated only after the
+period sheet returns an applied draft. Custom inclusive calendar bounds are
+selected with the SDK's DateRangePicker in Indonesian (the existing transitive
+flutter_localizations SDK dependency is now direct). Comparisons explicitly
+show both comparable windows and never infer whether an increase is good or bad.
+
+The chart uses fl_chart stacked bars (fuel emerald, service amber) and a paginated
+viewport based on content width and text scale. All months remain available,
+including zero buckets; the vertical scale uses the maximum across the whole
+period, not each page. Amounts are exposed in tooltips, semantics and expandable
+nominal details. Zero-total data has a nonzero axis extent, no fictitious bars
+and no distribution percentage. Free services count in transaction statistics.
+The existing four-tab shell, Quick Add and shared vehicle picker are unchanged.
+
+Verification gate remains pending until full Flutter tests and web build can be
+run with normal SDK access. No efficiency/price/distance trend UI in this phase.

@@ -3,7 +3,8 @@ import 'dart:math' as math;
 import '../../../core/database/app_database.dart';
 import '../../../core/database/tables/reminders_table.dart';
 import '../../../core/database/tables/service_logs_table.dart';
-import '../../../core/utils/fuel_efficiency.dart';
+import '../../activity/domain/activity_item.dart';
+import '../../activity/domain/vehicle_history.dart';
 
 /// Unified recent transaction item shown on the Home dashboard.
 class RecentActivityItem {
@@ -107,95 +108,21 @@ abstract final class DashboardAggregator {
     final monthStart = DateTime(selectedMonth.year, selectedMonth.month);
     final monthEnd = DateTime(selectedMonth.year, selectedMonth.month + 1);
 
-    final currentOdometer = _computeCurrentOdometer(
-      initialOdometer: vehicle.initialOdometer,
-      fuelLogs: fuelLogs,
-      serviceLogs: serviceLogs,
-    );
-
-    final monthFuelLogs = fuelLogs
-        .where(
-          (log) =>
-              !log.loggedAt.isBefore(monthStart) &&
-              log.loggedAt.isBefore(monthEnd),
-        )
-        .toList();
-
-    final monthServiceLogs = serviceLogs
-        .where(
-          (log) =>
-              !log.loggedAt.isBefore(monthStart) &&
-              log.loggedAt.isBefore(monthEnd),
-        )
-        .toList();
-
-    final monthlyFuelExpense = monthFuelLogs.fold<double>(
-      0,
-      (sum, log) => sum + log.totalCost,
-    );
-    final monthlyServiceExpense = monthServiceLogs.fold<double>(
-      0,
-      (sum, log) => sum + log.totalCost,
-    );
-    final monthlyTotalExpense = monthlyFuelExpense + monthlyServiceExpense;
-
-    final monthlyFuelVolumeLiters = monthFuelLogs.isEmpty
+    final history = VehicleHistory([
+      ...fuelLogs.map(FuelActivityItem.new),
+      ...serviceLogs.map(ServiceActivityItem.new),
+    ], vehicle.initialOdometer);
+    final currentOdometer = history.currentOdometer;
+    final period = history.between(monthStart, monthEnd);
+    final monthlyFuelExpense = period.expenses.totalFuelExpense;
+    final monthlyServiceExpense = period.expenses.totalServiceExpense;
+    final monthlyTotalExpense = period.expenses.combinedExpense;
+    final monthlyFuelVolumeLiters = period.expenses.fuelCount == 0
         ? null
-        : monthFuelLogs.fold<double>(0, (sum, log) => sum + log.volumeLiters);
-
-    final allIntervals = FuelEfficiencyCalculator.calculateIntervals(
-      fuelLogs
-          .map(
-            (e) => FuelLogSample(
-              loggedAt: e.loggedAt,
-              odometer: e.odometer,
-              volumeLiters: e.volumeLiters,
-              isFullTank: e.isFullTank,
-              totalCost: e.totalCost,
-            ),
-          )
-          .toList(),
-    );
-
-    final monthIntervals = allIntervals
-        .where(
-          (interval) =>
-              !interval.endDate.isBefore(monthStart) &&
-              interval.endDate.isBefore(monthEnd),
-        )
-        .toList();
-
-    double? fuelEfficiencyKmPerLiter;
-    double? fuelCostPerKm;
-    if (monthIntervals.isNotEmpty) {
-      final totalDistance = monthIntervals.fold<int>(
-        0,
-        (sum, item) => sum + item.distanceKm,
-      );
-      final totalLiters = monthIntervals.fold<double>(
-        0,
-        (sum, item) => sum + item.totalFuelLiters,
-      );
-      final totalCost = monthIntervals.fold<double>(
-        0,
-        (sum, item) => sum + item.totalCost,
-      );
-
-      if (totalDistance > 0 && totalLiters > 0) {
-        fuelEfficiencyKmPerLiter = totalDistance / totalLiters;
-      }
-      if (totalDistance > 0 && totalCost > 0) {
-        fuelCostPerKm = totalCost / totalDistance;
-      }
-    }
-
-    final recordedDistanceKm = _computeRecordedDistance(
-      fuelLogs: fuelLogs,
-      serviceLogs: serviceLogs,
-      monthStart: monthStart,
-      monthEnd: monthEnd,
-    );
-
+        : period.purchasedLiters;
+    final fuelEfficiencyKmPerLiter = period.kmPerLiter;
+    final fuelCostPerKm = period.fuelCostPerKm;
+    final recordedDistanceKm = period.recordedDistanceKm;
     final activeReminders = reminders
         .where((r) => r.status == ReminderStatus.active)
         .toList();
@@ -226,73 +153,6 @@ abstract final class DashboardAggregator {
       hasMaintenanceAlert: activeReminders.isNotEmpty,
       recentActivities: recentActivities,
     );
-  }
-
-  static int _computeCurrentOdometer({
-    required int initialOdometer,
-    required List<FuelLog> fuelLogs,
-    required List<ServiceLog> serviceLogs,
-  }) {
-    var maxOdo = initialOdometer;
-    for (final log in fuelLogs) {
-      if (log.odometer > maxOdo) maxOdo = log.odometer;
-    }
-    for (final log in serviceLogs) {
-      if (log.odometer > maxOdo) maxOdo = log.odometer;
-    }
-    return maxOdo;
-  }
-
-  /// Computes recorded travel distance for `[monthStart, monthEnd)` without
-  /// ever treating `vehicle.initialOdometer` as traveled distance.
-  static int? _computeRecordedDistance({
-    required List<FuelLog> fuelLogs,
-    required List<ServiceLog> serviceLogs,
-    required DateTime monthStart,
-    required DateTime monthEnd,
-  }) {
-    final allPoints = <({DateTime loggedAt, int odometer})>[
-      for (final f in fuelLogs) (loggedAt: f.loggedAt, odometer: f.odometer),
-      for (final s in serviceLogs) (loggedAt: s.loggedAt, odometer: s.odometer),
-    ];
-
-    if (allPoints.isEmpty) return null;
-
-    final inMonth = allPoints
-        .where(
-          (p) =>
-              !p.loggedAt.isBefore(monthStart) && p.loggedAt.isBefore(monthEnd),
-        )
-        .toList();
-
-    if (inMonth.isEmpty) return null;
-
-    final beforeMonth = allPoints
-        .where((p) => p.loggedAt.isBefore(monthStart))
-        .toList();
-
-    var maxInMonth = inMonth.first.odometer;
-    var minInMonth = inMonth.first.odometer;
-    for (final p in inMonth) {
-      if (p.odometer > maxInMonth) maxInMonth = p.odometer;
-      if (p.odometer < minInMonth) minInMonth = p.odometer;
-    }
-
-    if (beforeMonth.isNotEmpty) {
-      beforeMonth.sort((a, b) {
-        final dateCmp = a.loggedAt.compareTo(b.loggedAt);
-        if (dateCmp != 0) return dateCmp;
-        return a.odometer.compareTo(b.odometer);
-      });
-      final baseline = beforeMonth.last.odometer;
-      return math.max(0, maxInMonth - baseline);
-    }
-
-    if (inMonth.length >= 2) {
-      return math.max(0, maxInMonth - minInMonth);
-    }
-
-    return null;
   }
 
   static UpcomingMaintenanceInfo? _pickNearestReminder({

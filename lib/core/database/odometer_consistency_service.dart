@@ -99,10 +99,8 @@ class OdometerConsistencyService {
       );
     }
 
-    // For non-historical entries (at or after vehicle creation) with no prior log,
-    // enforce the vehicle's initialOdometer baseline.
-    if (maxBefore == null &&
-        !loggedAt.isBefore(vehicle.createdAt) &&
+    // Earlier historical logs never replace the baseline at vehicle creation.
+    if (!loggedAt.isBefore(vehicle.createdAt) &&
         odometer < vehicle.initialOdometer) {
       throw OdometerConsistencyException(
         'Odometer ($odometer km) lebih kecil dari odometer awal kendaraan (${vehicle.initialOdometer} km)',

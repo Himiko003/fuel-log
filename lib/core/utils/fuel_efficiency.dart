@@ -1,6 +1,7 @@
 /// Minimal fuel log record required to calculate full-to-full fuel efficiency.
 class FuelLogSample {
   const FuelLogSample({
+    this.id = 0,
     required this.loggedAt,
     required this.odometer,
     required this.volumeLiters,
@@ -8,6 +9,7 @@ class FuelLogSample {
     this.totalCost = 0,
   });
 
+  final int id;
   final DateTime loggedAt;
   final int odometer;
   final double volumeLiters;
@@ -57,7 +59,8 @@ abstract final class FuelEfficiencyCalculator {
       ..sort((a, b) {
         final odoCmp = a.odometer.compareTo(b.odometer);
         if (odoCmp != 0) return odoCmp;
-        return a.loggedAt.compareTo(b.loggedAt);
+        final time = a.loggedAt.compareTo(b.loggedAt);
+        return time != 0 ? time : a.id.compareTo(b.id);
       });
 
     final intervals = <FuelEfficiencyInterval>[];

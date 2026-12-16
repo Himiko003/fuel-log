@@ -197,8 +197,9 @@ void main() {
         .read(activityDateRangeProvider.notifier)
         .setRange(const ActivityDateRange.allDates());
     container.listen(vehiclesStreamProvider, (_, _) {});
+    await container.read(vehiclesStreamProvider.future);
     container.listen(activeVehicleActivitiesProvider, (_, _) {});
-    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await container.read(activeVehicleActivitiesProvider.future);
 
     expect(container.read(activeVehicleProvider)?.id, v1);
     expect(container.read(activityResultCountProvider), 2);
@@ -228,7 +229,7 @@ void main() {
     await container
         .read(activeVehicleIdProvider.notifier)
         .setActiveVehicleId(v2);
-    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await container.read(activeVehicleActivitiesProvider.future);
 
     expect(container.read(activeVehicleProvider)?.id, v2);
     expect(container.read(activityResultCountProvider), 1);

@@ -57,7 +57,7 @@ void main() {
 
     await tester.tap(find.text(AppStrings.navInsights));
     await tester.pumpAndSettle();
-    expect(find.text(AppStrings.insightsPlaceholderTitle), findsOneWidget);
+    expect(find.text('Belum ada transaksi'), findsOneWidget);
 
     await tester.tap(find.text(AppStrings.navGarage));
     await tester.pumpAndSettle();
