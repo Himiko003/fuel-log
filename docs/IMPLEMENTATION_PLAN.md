@@ -139,9 +139,30 @@ This document tracks the phased development roadmap for FuelLog v1.0.
 
 ## Phase 2F: Garage, Maintenance & Settings
 
-**Garage & Multi-Vehicle Management — READY / NOT STARTED.** GO setelah persetujuan pengguna.
+**Goal:** Multi-vehicle management in Garage, active vehicle management, maintenance preview, and Settings.
 
-**Goal:** Multi-vehicle CRUD in Garage, active vehicle management, basic maintenance preview, and Settings (theme mode persistence, preferences, app info).
+### 2F.1 - Vehicle Data Layer & Lifecycle Management (COMPLETED)
+
+- [x] Create/update metadata, lookup dan stream detail, archive/restore, serta daftar kendaraan nonarsip dan arsip pada Drift schema v2.
+- [x] Validasi active selection, fallback berdasarkan createdAt dan ID, recovery preferensi, dan blokir transaksi baru untuk kendaraan arsip.
+- [x] Flutter Analyze 0 issue dan 134/134 tes lulus, termasuk regresi onboarding, dan build web berhasil. [Laporan Phase 2F.1](PHASE_2F1_REPORT.md).
+
+### 2F.2 - Garage UI (COMPLETED)
+
+- [x] Garasi reaktif, kartu kendaraan aktif, daftar kendaraan lain, pemilihan persisten dan arsip baca-saja.
+- [x] Registrasi lewat VehicleSetupScreen dan akses tema dari header.
+- [x] 163/163 tes lulus, analyzer 0 issue, build web dan smoke test browser lulus. [Laporan Phase 2F.2](PHASE_2F2_REPORT.md).
+
+### 2F.3 - Detail, Add/Edit dan Archive/Restore (COMPLETED)
+
+- [x] Detail, statistik sepanjang riwayat, dan histori per ID, termasuk histori arsip baca-saja.
+- [x] Tambah dari Garasi mempertahankan pilihan aktif yang valid. Edit metadata melindungi odometer, memiliki konfirmasi draft, dan menolak kendaraan arsip.
+- [x] Archive/restore dengan konfirmasi dan fallback Phase 2F.1. Splash membuka Garasi saat semua kendaraan terarsip.
+- [x] 190/190 tes lulus, analyzer 0 issue, build web lulus dan browser smoke test berhasil. [Laporan Phase 2F.3](PHASE_2F3_REPORT.md).
+
+### 2F.4 - Integrasi dan QA Android
+
+**READY / NOT STARTED.** Menunggu persetujuan pengguna sebelum dimulai.
 
 ---
 

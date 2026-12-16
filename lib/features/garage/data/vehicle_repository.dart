@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/database/tables/vehicles_table.dart';
+import '../../../core/utils/validators.dart';
 
 /// Data access and domain validation for [Vehicle] records.
 class VehicleRepository {
@@ -9,23 +10,26 @@ class VehicleRepository {
 
   final AppDatabase _db;
 
-  /// Reactive stream of non-archived vehicles ordered by creation date.
-  Stream<List<Vehicle>> watchActiveVehicles() {
-    return (_db.select(_db.vehicles)
-          ..where((v) => v.isArchived.equals(false))
-          ..orderBy([(v) => OrderingTerm.asc(v.createdAt)]))
-        .watch();
-  }
+  SimpleSelectStatement<$VehiclesTable, Vehicle> _list(bool archived) =>
+      _db.select(_db.vehicles)
+        ..where((v) => v.isArchived.equals(archived))
+        ..orderBy([
+          (v) => OrderingTerm.asc(v.createdAt),
+          (v) => OrderingTerm.asc(v.id),
+        ]);
 
-  /// One-shot fetch of non-archived vehicles.
-  Future<List<Vehicle>> getActiveVehicles() {
-    return (_db.select(_db.vehicles)
-          ..where((v) => v.isArchived.equals(false))
-          ..orderBy([(v) => OrderingTerm.asc(v.createdAt)]))
-        .get();
-  }
+  SimpleSelectStatement<$VehiclesTable, Vehicle> _byId(int id) =>
+      _db.select(_db.vehicles)..where((v) => v.id.equals(id));
 
-  /// Creates and persists a new vehicle after domain validation.
+  Stream<List<Vehicle>> watchActiveVehicles() => _list(false).watch();
+  Future<List<Vehicle>> getActiveVehicles() => _list(false).get();
+  Stream<List<Vehicle>> watchArchivedVehicles() => _list(true).watch();
+  Future<List<Vehicle>> getArchivedVehicles() => _list(true).get();
+
+  /// Direct lookup includes archived vehicles so their history remains accessible.
+  Future<Vehicle?> getVehicleById(int id) => _byId(id).getSingleOrNull();
+  Stream<Vehicle?> watchVehicleById(int id) => _byId(id).watchSingleOrNull();
+
   Future<int> createVehicle({
     required String name,
     required VehicleType type,
@@ -36,50 +40,125 @@ class VehicleRepository {
     int initialOdometer = 0,
     double? tankCapacity,
   }) async {
-    final cleanName = name.trim();
-    if (cleanName.isEmpty) {
-      throw ArgumentError.value(name, 'name', 'Nama kendaraan wajib diisi');
+    final error = AppValidators.validateNonNegativeInt(
+      initialOdometer,
+      'Odometer awal',
+    );
+    if (error != null) {
+      throw ArgumentError.value(initialOdometer, 'initialOdometer', error);
     }
-    if (initialOdometer < 0) {
-      throw ArgumentError.value(
-        initialOdometer,
-        'initialOdometer',
-        'Odometer awal tidak boleh negatif',
-      );
-    }
-    if (tankCapacity != null && tankCapacity <= 0) {
-      throw ArgumentError.value(
-        tankCapacity,
-        'tankCapacity',
-        'Kapasitas tangki harus lebih dari 0',
-      );
-    }
-
-    final cleanBrand = brand?.trim();
-    final cleanModel = model?.trim();
-    final cleanPlate = plateNumber?.trim().toUpperCase();
-    final cleanFuel = fuelType.trim().isEmpty ? 'Pertamax' : fuelType.trim();
-
+    final metadata = _metadata(
+      name: name,
+      type: type,
+      brand: brand,
+      model: model,
+      plateNumber: plateNumber,
+      fuelType: fuelType,
+      tankCapacity: tankCapacity,
+    );
     return _db
         .into(_db.vehicles)
         .insert(
-          VehiclesCompanion.insert(
-            name: cleanName,
-            type: type,
-            brand: Value(
-              cleanBrand == null || cleanBrand.isEmpty ? null : cleanBrand,
-            ),
-            model: Value(
-              cleanModel == null || cleanModel.isEmpty ? null : cleanModel,
-            ),
-            plateNumber: Value(
-              cleanPlate == null || cleanPlate.isEmpty ? null : cleanPlate,
-            ),
-            fuelType: Value(cleanFuel),
+          metadata.copyWith(
             initialOdometer: Value(initialOdometer),
             currentOdometer: Value(initialOdometer),
-            tankCapacity: Value(tankCapacity),
           ),
         );
+  }
+
+  /// Replaces editable metadata. Optional null values clear those fields.
+  Future<void> updateVehicle({
+    required int id,
+    required String name,
+    required VehicleType type,
+    String? brand,
+    String? model,
+    String? plateNumber,
+    required String fuelType,
+    double? tankCapacity,
+  }) async {
+    await _update(
+      id,
+      _metadata(
+        name: name,
+        type: type,
+        brand: brand,
+        model: model,
+        plateNumber: plateNumber,
+        fuelType: fuelType,
+        tankCapacity: tankCapacity,
+      ),
+      availableOnly: true,
+    );
+  }
+
+  Future<void> archiveVehicle(int id) =>
+      _update(id, const VehiclesCompanion(isArchived: Value(true)));
+
+  Future<void> restoreVehicle(int id) =>
+      _update(id, const VehiclesCompanion(isArchived: Value(false)));
+
+  Future<void> _update(
+    int id,
+    VehiclesCompanion update, {
+    bool availableOnly = false,
+  }) async {
+    final count =
+        await (_db.update(_db.vehicles)..where(
+              (v) => availableOnly
+                  ? v.id.equals(id) & v.isArchived.equals(false)
+                  : v.id.equals(id),
+            ))
+            .write(update.copyWith(updatedAt: Value(DateTime.now())));
+    if (count == 0) {
+      throw ArgumentError.value(id, 'id', 'Kendaraan tidak tersedia');
+    }
+  }
+
+  VehiclesCompanion _metadata({
+    required String name,
+    required VehicleType type,
+    String? brand,
+    String? model,
+    String? plateNumber,
+    required String fuelType,
+    double? tankCapacity,
+  }) {
+    final cleanName = name.trim();
+    final nameError = AppValidators.validateRequiredText(
+      cleanName,
+      'Nama kendaraan',
+    );
+    if (nameError != null || cleanName.length > 100) {
+      throw ArgumentError.value(
+        name,
+        'name',
+        nameError ?? 'Nama kendaraan maksimal 100 karakter',
+      );
+    }
+    if (tankCapacity != null) {
+      final error = AppValidators.validatePositiveDouble(
+        tankCapacity,
+        'Kapasitas tangki',
+      );
+      if (error != null) {
+        throw ArgumentError.value(tankCapacity, 'tankCapacity', error);
+      }
+    }
+
+    String? optionalText(String? value) {
+      final clean = value?.trim();
+      return clean == null || clean.isEmpty ? null : clean;
+    }
+
+    return VehiclesCompanion(
+      name: Value(cleanName),
+      type: Value(type),
+      brand: Value(optionalText(brand)),
+      model: Value(optionalText(model)),
+      plateNumber: Value(optionalText(plateNumber)?.toUpperCase()),
+      fuelType: Value(optionalText(fuelType) ?? 'Pertamax'),
+      tankCapacity: Value(tankCapacity),
+    );
   }
 }

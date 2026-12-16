@@ -73,7 +73,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       if (!hasCompletedOnboarding) {
         context.go(AppRoutes.onboarding);
       } else if (vehicles.isEmpty) {
-        context.go(AppRoutes.vehicleSetup);
+        final archived = await ref
+            .read(vehicleRepositoryProvider)
+            .getArchivedVehicles();
+        if (!mounted) return;
+        context.go(
+          archived.isEmpty ? AppRoutes.vehicleSetup : AppRoutes.garage,
+        );
       } else {
         context.go(AppRoutes.home);
       }

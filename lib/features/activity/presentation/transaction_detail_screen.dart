@@ -37,6 +37,14 @@ class _TransactionDetailScreenState
     extends ConsumerState<TransactionDetailScreen> {
   bool _isDeleting = false;
 
+  void _leave([bool? deleted]) {
+    if (context.canPop()) {
+      context.pop(deleted);
+    } else {
+      context.go(AppRoutes.activity);
+    }
+  }
+
   String _vehicleTypeLabel(VehicleType type) {
     return switch (type) {
       VehicleType.motorcycle => 'Motor',
@@ -120,6 +128,19 @@ class _TransactionDetailScreenState
 
     setState(() => _isDeleting = true);
     try {
+      final vehicle = await ref
+          .read(vehicleRepositoryProvider)
+          .getVehicleById(vehicleId);
+      if (!mounted) return;
+      if (vehicle == null || vehicle.isArchived) {
+        setState(() => _isDeleting = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Kendaraan tidak tersedia untuk mengubah transaksi.'),
+          ),
+        );
+        return;
+      }
       final deleted = await ref
           .read(activityRepositoryProvider)
           .deleteActivityByIdentity(
@@ -139,7 +160,7 @@ class _TransactionDetailScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Transaksi berhasil dihapus.')),
       );
-      context.pop(true);
+      _leave(true);
     } catch (_) {
       if (!mounted) return;
       setState(() => _isDeleting = false);
@@ -159,7 +180,7 @@ class _TransactionDetailScreenState
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          onPressed: _isDeleting ? null : () => context.pop(),
+          onPressed: _isDeleting ? null : _leave,
           icon: const Icon(LucideIcons.arrowLeft),
           tooltip: 'Kembali',
         ),
@@ -177,7 +198,7 @@ class _TransactionDetailScreenState
                       title: 'Tautan transaksi tidak valid',
                       description: 'Identitas transaksi tidak valid atau tidak dikenali.',
                       actionLabel: 'Kembali',
-                      onAction: () => context.pop(),
+                      onAction: _leave,
                     ),
                   )
                 : _buildContent(context, vehicleId, identity),
@@ -193,7 +214,7 @@ class _TransactionDetailScreenState
     ActivityIdentity identity,
   ) {
     final detailKey = (vehicleId: vehicleId, identity: identity);
-    final vehicleAsync = ref.watch(vehicleByIdProvider(vehicleId));
+    final vehicleAsync = ref.watch(vehicleDetailProvider(vehicleId));
     final detailAsync = ref.watch(activityDetailProvider(detailKey));
 
     if (vehicleAsync.isLoading || detailAsync.isLoading) {
@@ -209,7 +230,7 @@ class _TransactionDetailScreenState
           description: 'Terjadi kesalahan saat membaca data transaksi.',
           actionLabel: 'Coba Lagi',
           onAction: () {
-            ref.invalidate(vehiclesStreamProvider);
+            ref.invalidate(vehicleDetailProvider(vehicleId));
             ref.invalidate(activityDetailProvider(detailKey));
           },
         ),
@@ -217,7 +238,7 @@ class _TransactionDetailScreenState
     }
 
     final vehicle = vehicleAsync.value;
-    if (vehicle == null) {
+    if (vehicle == null || vehicle.isArchived) {
       return Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: EmptyStateView(
@@ -225,7 +246,7 @@ class _TransactionDetailScreenState
           title: 'Kendaraan tidak ditemukan',
           description: 'Kendaraan untuk transaksi ini sudah dihapus atau tidak tersedia.',
           actionLabel: 'Kembali',
-          onAction: () => context.pop(),
+          onAction: _leave,
         ),
       );
     }
@@ -242,7 +263,7 @@ class _TransactionDetailScreenState
           title: 'Transaksi tidak ditemukan',
           description: 'Transaksi ini mungkin sudah dihapus atau bukan milik kendaraan ini.',
           actionLabel: 'Kembali',
-          onAction: () => context.pop(),
+          onAction: _leave,
         ),
       );
     }

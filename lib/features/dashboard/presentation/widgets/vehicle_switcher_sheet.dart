@@ -105,9 +105,22 @@ class _VehicleSwitcherSheet extends ConsumerWidget {
                         vehicle: vehicle,
                         isSelected: isSelected,
                         onTap: () async {
-                          await ref
-                              .read(activeVehicleIdProvider.notifier)
-                              .setActiveVehicleId(vehicle.id);
+                          try {
+                            await ref
+                                .read(activeVehicleIdProvider.notifier)
+                                .setActiveVehicleId(vehicle.id);
+                          } catch (_) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Gagal memilih kendaraan. Silakan coba lagi.',
+                                  ),
+                                ),
+                              );
+                            }
+                            return;
+                          }
                           if (context.mounted) {
                             Navigator.of(context).pop();
                           }

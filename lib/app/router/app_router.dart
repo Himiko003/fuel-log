@@ -10,6 +10,8 @@ import '../../features/activity/presentation/transaction_detail_screen.dart';
 import '../../features/dashboard/presentation/home_screen.dart';
 import '../../features/fuel_log/presentation/add_fuel_screen.dart';
 import '../../features/garage/presentation/garage_screen.dart';
+import '../../features/garage/presentation/providers/vehicle_providers.dart';
+import '../../features/garage/presentation/vehicle_detail_screen.dart';
 import '../../features/insights/presentation/insights_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/onboarding/presentation/splash_screen.dart';
@@ -125,6 +127,39 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.garage,
                 name: 'garage',
                 builder: (context, state) => const GarageScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'add',
+                    builder: (_, _) =>
+                        const VehicleSetupScreen(fromGarage: true),
+                  ),
+                  GoRoute(
+                    path: ':vehicleId',
+                    builder: (_, state) => VehicleDetailScreen(
+                      vehicleId: int.tryParse(
+                        state.pathParameters['vehicleId'] ?? '',
+                      ),
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'edit',
+                        builder: (_, state) => VehicleEditScreen(
+                          vehicleId: int.tryParse(
+                            state.pathParameters['vehicleId'] ?? '',
+                          ),
+                        ),
+                      ),
+                      GoRoute(
+                        path: 'history',
+                        builder: (_, state) => VehicleHistoryScreen(
+                          vehicleId: int.tryParse(
+                            state.pathParameters['vehicleId'] ?? '',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
@@ -153,6 +188,13 @@ class _EditTransactionRouteScreen extends ConsumerWidget {
       return TransactionDetailScreen(vehicleId: vId, identity: id);
     }
 
+    final vehicle = ref.watch(vehicleDetailProvider(vId));
+    if (vehicle.isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (vehicle.asData?.value?.isArchived != false) {
+      return TransactionDetailScreen(vehicleId: vId, identity: identity);
+    }
     final seeded = initialItem;
     if (seeded != null && seeded.vehicleId == vId && seeded.identity == id) {
       return switch (seeded) {

@@ -38,6 +38,7 @@ class OdometerConsistencyService {
     required int vehicleId,
     required DateTime loggedAt,
     required int odometer,
+    bool requireAvailableVehicle = false,
     int? excludeFuelLogId,
     int? excludeServiceLogId,
   }) async {
@@ -54,6 +55,10 @@ class OdometerConsistencyService {
         'vehicleId',
         'Kendaraan tidak ditemukan',
       );
+    }
+
+    if (requireAvailableVehicle && vehicle.isArchived) {
+      throw ArgumentError.value(vehicleId, 'vehicleId', 'Kendaraan diarsipkan');
     }
 
     final fuelLogs = await (_db.select(

@@ -11,6 +11,13 @@ import 'package:fuel_log/core/providers/preferences_provider.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class _FailingSelectionNotifier extends ActiveVehicleIdNotifier {
+  @override
+  Future<void> setActiveVehicleId(int? id) async {
+    throw StateError('Preference write failed');
+  }
+}
+
 void main() {
   setUpAll(() async {
     await initializeDateFormatting('id_ID', null);
@@ -165,4 +172,40 @@ void main() {
       await tester.pump(const Duration(milliseconds: 10));
     },
   );
+
+  testWidgets('vehicle creation still completes if selecting it fails', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      PreferenceKeys.hasCompletedOnboarding: true,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          activeVehicleIdProvider.overrideWith(_FailingSelectionNotifier.new),
+        ],
+        child: const FuelLogApp(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).first, 'Mobil Uji');
+    final save = find.text(AppStrings.vehicleSaveButton);
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.navHome), findsWidgets);
+    expect(find.text('Mobil Uji'), findsOneWidget);
+    expect((await db.select(db.vehicles).get()).single.name, 'Mobil Uji');
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 10));
+  });
 }

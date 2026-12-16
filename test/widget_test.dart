@@ -61,7 +61,9 @@ void main() {
 
     await tester.tap(find.text(AppStrings.navGarage));
     await tester.pumpAndSettle();
-    expect(find.text(AppStrings.garagePlaceholderTitle), findsOneWidget);
+    expect(find.text('Kendaraan aktif'), findsOneWidget);
+    expect(find.text('Honda HR-V'), findsOneWidget);
+    expect(find.text('1 kendaraan tersedia'), findsOneWidget);
 
     await tester.tap(find.byIcon(LucideIcons.plus));
     await tester.pumpAndSettle();

@@ -118,6 +118,7 @@ class FuelLogRepository {
 
     return _db.transaction(() async {
       await _odometerService.validateOdometer(
+        requireAvailableVehicle: true,
         vehicleId: vehicleId,
         loggedAt: loggedAt,
         odometer: odometer,

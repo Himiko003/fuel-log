@@ -247,3 +247,15 @@ The existing four-tab shell, Quick Add and shared vehicle picker are unchanged.
 
 Verification gate remains pending until full Flutter tests and web build can be
 run with normal SDK access. No efficiency/price/distance trend UI in this phase.
+
+## 7. Lifecycle kendaraan (Phase 2F.1)
+
+Status arsip berada pada vehicles.isArchived di schema v2. Pilihan kendaraan untuk Beranda, Aktivitas, dan Analitik berasal dari activeVehicleProvider, yang memvalidasi pilihan SharedPreferences terhadap daftar kendaraan nonarsip. Fallback memakai createdAt terkecil lalu ID terkecil. Jika daftar kosong, hasilnya null.
+
+Perubahan arsip hanya memperbarui baris kendaraan. Pemeriksaan arsip pada create BBM dan servis berjalan dalam transaksi Drift penyimpanan. Penulisan preferensi berjalan terpisah dan direkonsiliasi terhadap database. Registry kendaraan dan detail tersedia melalui provider reaktif. Lihat [laporan Phase 2F.1](PHASE_2F1_REPORT.md).
+
+## 8. Detail dan histori kendaraan (Phase 2F.3)
+
+Rute Garasi mengikat detail, edit, dan histori ke ID kendaraan. Ringkasan sepanjang riwayat memakai AnalyticsRepository dengan AnalyticsPreset.allDates. Daftar transaksi memakai ActivityRepository per ID. Scope ini tidak menulis preferensi aktif atau filter tab Aktivitas.
+
+History arsip memakai kartu yang hanya bisa dibaca. Rute transaksi tetap memeriksa ketersediaan kendaraan, termasuk saat rute edit menerima transaksi sebagai payload. Edit metadata memakai predikat nonarsip pada UPDATE. Splash membuka Garasi jika semua kendaraan yang terdaftar ada di arsip. Lihat [laporan Phase 2F.3](PHASE_2F3_REPORT.md).
