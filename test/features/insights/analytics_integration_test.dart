@@ -85,6 +85,7 @@ void main() {
       await fill(10, 52250, 4);
       await maintain(12, 52300, 150000);
       await maintain(13, 52300, 0);
+      expect(vehicle.initialOdometer, 52000);
       final report = await watch().first;
       final s = report.summary;
       final m = s.metrics;
@@ -121,7 +122,7 @@ void main() {
           home.monthlyServiceExpense,
           home.monthlyTotalExpense,
         ],
-        [e.totalFuelExpense, e.totalServiceExpense, e.combinedExpense],
+        [137500, 150000, 287500],
       );
       expect(
         [
@@ -130,18 +131,13 @@ void main() {
           feed.combinedExpense,
           feed.totalCount,
         ],
-        [
-          e.totalFuelExpense,
-          e.totalServiceExpense,
-          e.combinedExpense,
-          e.totalCount,
-        ],
+        [137500, 150000, 287500, 5],
       );
-      expect(home.recordedDistanceKm, m.recordedDistanceKm);
-      expect(home.fuelEfficiencyKmPerLiter, m.kmPerLiter);
-      expect(home.fuelCostPerKm, m.fuelCostPerKm);
-      expect(home.currentOdometer, s.currentOdometer);
-      expect(home.monthlyFuelVolumeLiters, m.purchasedLiters);
+      expect(home.recordedDistanceKm, 300);
+      expect(home.fuelEfficiencyKmPerLiter, closeTo(41.6667, 0.001));
+      expect(home.fuelCostPerKm, 300);
+      expect(home.currentOdometer, 52300);
+      expect(home.monthlyFuelVolumeLiters, 11);
     },
   );
   test(

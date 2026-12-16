@@ -429,60 +429,82 @@ void main() {
     await close(t);
   });
 
+  testWidgets('large expenses fit the axis and retain the nominal tooltip', (
+    t,
+  ) async {
+    await maintain(12, 52300, 987654321);
+    await open(t, width: 320, scale: 1.25, dark: true);
+    await revealChart(t);
+    final data = t.widget<BarChart>(find.byType(BarChart)).data;
+    final group = data.barGroups.single;
+    final rod = group.barRods.single;
+    expect(data.maxY.isFinite, isTrue);
+    expect(data.maxY, greaterThanOrEqualTo(987654321));
+    expect(rod.toY, 987654321);
+    expect(
+      data.barTouchData.touchTooltipData.getTooltipItem(group, 0, rod, 0)?.text,
+      contains('Rp 987.654.321'),
+    );
+    expect(t.takeException(), isNull);
+    await close(t);
+  });
+
   for (final width in [320.0, 360.0, 390.0, 430.0, 1200.0]) {
     for (final dark in [false, true]) {
-      testWidgets(
-        'responsive ${width.toInt()} scale 1.25 dark=$dark chart and stats',
-        (t) async {
-          await seed();
-          await open(t, width: width, scale: 1.25, dark: dark);
-          await choose(t, '12 bulan terakhir');
-          await revealChart(t);
-          final chart = t.widget<BarChart>(find.byType(BarChart)).data;
-          expect(chart.barGroups, isNotEmpty);
-          expect(chart.barGroups.first.barRods.single.toY, 0);
-          expect(find.byTooltip('Bulan berikutnya'), findsOneWidget);
-          await t.scrollUntilVisible(
-            find.text('Rata-rata biaya servis'),
-            250,
-            scrollable: find.byType(Scrollable).first,
-          );
-          await t.scrollUntilVisible(
-            find.text('Biaya BBM per Kilometer'),
-            400,
-            scrollable: find.byType(Scrollable).first,
-          );
-          final card = find
-              .ancestor(
-                of: find.text('Biaya BBM per Kilometer'),
-                matching: find.byType(AppCard),
-              )
-              .first;
-          final next = find.descendant(
-            of: card,
-            matching: find.byWidgetPredicate(
-              (widget) =>
-                  widget is IconButton &&
-                  widget.tooltip == 'Periode berikutnya',
-            ),
-          );
-          await t.ensureVisible(next);
-          while (t.widget<IconButton>(next).onPressed != null) {
+      for (final scale in [1.0, 1.25]) {
+        testWidgets(
+          'responsive ${width.toInt()} scale $scale dark=$dark chart and stats',
+          (t) async {
+            await seed();
+            await open(t, width: width, scale: scale, dark: dark);
+            await choose(t, '12 bulan terakhir');
+            await revealChart(t);
+            final chart = t.widget<BarChart>(find.byType(BarChart)).data;
+            expect(chart.barGroups, isNotEmpty);
+            expect(chart.barGroups.first.barRods.single.toY, 0);
+            expect(find.byTooltip('Bulan berikutnya'), findsOneWidget);
+            await t.scrollUntilVisible(
+              find.text('Rata-rata biaya servis'),
+              250,
+              scrollable: find.byType(Scrollable).first,
+            );
+            await t.scrollUntilVisible(
+              find.text('Biaya BBM per Kilometer'),
+              400,
+              scrollable: find.byType(Scrollable).first,
+            );
+            final card = find
+                .ancestor(
+                  of: find.text('Biaya BBM per Kilometer'),
+                  matching: find.byType(AppCard),
+                )
+                .first;
+            final next = find.descendant(
+              of: card,
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is IconButton &&
+                    widget.tooltip == 'Periode berikutnya',
+              ),
+            );
             await t.ensureVisible(next);
-            await t.pumpAndSettle();
-            await t.tap(next);
-            await t.pump();
-            await t.pumpAndSettle();
-          }
-          final plot = t.widget<LineChart>(
-            find.byKey(const ValueKey('plot-Biaya BBM per Kilometer')),
-          );
-          expect(plot.data.lineBarsData.single.spots.last.y, 300);
-          expect(plot.data.lineBarsData.single.spots.first, FlSpot.nullSpot);
-          expect(t.takeException(), isNull);
-          await close(t);
-        },
-      );
+            while (t.widget<IconButton>(next).onPressed != null) {
+              await t.ensureVisible(next);
+              await t.pumpAndSettle();
+              await t.tap(next);
+              await t.pump();
+              await t.pumpAndSettle();
+            }
+            final plot = t.widget<LineChart>(
+              find.byKey(const ValueKey('plot-Biaya BBM per Kilometer')),
+            );
+            expect(plot.data.lineBarsData.single.spots.last.y, 300);
+            expect(plot.data.lineBarsData.single.spots.first, FlSpot.nullSpot);
+            expect(t.takeException(), isNull);
+            await close(t);
+          },
+        );
+      }
     }
   }
 }

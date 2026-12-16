@@ -103,15 +103,15 @@ This document tracks the phased development roadmap for FuelLog v1.0.
 
 ---
 
-## Phase 2E: Insights & Statistics
+## Phase 2E: Insights & Statistics — COMPLETED
 **Goal:** Visualize spending and efficiency trends with FL Chart (monthly expense bar chart, `km/L` line chart, `Rp/km` & category breakdown, timeframe filter).
 
-### 2E.1: Analytics Data Layer & Statistical Calculations
+### 2E.1: Analytics Data Layer & Statistical Calculations — COMPLETED
 - [x] Vehicle-scoped reactive history, shared Dashboard metrics, seven period choices, monthly series, comparison, service and fuel breakdowns.
 - [x] Historical odometer floor and deterministic fuel ID ordering, isolated reference and regression tests.
 - [x] Provider projections with a testable reference date. No schema or UI changes.
 
-### 2E.2: Insights Screen & Expense Charts
+### 2E.2: Insights Screen & Expense Charts — COMPLETED
 - [x] Implemented Insights screen with shared vehicle switcher, seven period presets, a draft-only range picker, actual date bounds, expense hero and neutral comparable-period comparison.
 - [x] Implemented fl_chart stacked monthly expense viewport with a consistent axis, actual-value tooltips, zero buckets, accessible nominal details, and compact transaction statistics.
 - [x] Added widget/integration scenarios for reference data, empty and free-service states, period selection/cancellation, error retry, vehicle switching, reactive CRUD, navigation, and responsive Light/Dark layouts.
@@ -119,17 +119,28 @@ This document tracks the phased development roadmap for FuelLog v1.0.
 - [x] Hasil UAT Android diterima. Pengguna melaporkan pemeriksaan manual aman sejauh ini.
 - [x] Persetujuan pengguna diterima untuk Phase 2E.3. Lihat [laporan QA](PHASE_2E2_QA_REPORT.md).
 
-### 2E.3: Fuel Efficiency, Price & Distance Trends
+### 2E.3: Fuel Efficiency, Price & Distance Trends — COMPLETED
 - [x] Ringkasan performa dan empat grafik bulanan mengikuti kendaraan aktif dan periode. Nilai kosong, jeda observasi dan perbandingan memakai kontrak domain 2E.1.
 - [x] Verifikasi 116/116 tes, analyzer, build web dan smoke test browser. [Laporan Phase 2E.3](PHASE_2E3_REPORT.md).
-- [ ] Persetujuan pengguna untuk memulai 2E.4.
+- [x] Persetujuan pengguna diterima untuk 2E.4.
 
-### 2E.4: Integration, Testing & Polish
-- [ ] Cross-tab QA, reactive CRUD, vehicle switching, responsive layouts, themes and runtime checks.
+### 2E.4: Integration, Testing & Polish — COMPLETED
+- [x] Audit lintas tab, QA responsif dan regresi. 127/127 tes lulus, analyzer 0 issue serta build web dan APK release per ABI berhasil.
+- [x] Smoke test browser pada profil privat. Runtime PARTIAL karena cold start offline belum terverifikasi.
+- [x] Pengguna menjalankan dan mengonfirmasi UAT Android fisik 25/25 PASS. Update tanpa uninstall berhasil dan data lama tetap tersimpan. [Laporan QA Phase 2E](PHASE_2E_QA_REPORT.md).
+
+### Backlog final hardening
+
+- [ ] Verifikasi cold start browser tanpa jaringan dan tinjau pemuatan CanvasKit dari CDN pada origin uji.
+- [ ] Ukur performa render grafik Android secara kuantitatif.
+- [ ] Siapkan production signing pada Release Preparation.
 
 ---
 
 ## Phase 2F: Garage, Maintenance & Settings
+
+**Garage & Multi-Vehicle Management — READY / NOT STARTED.** GO setelah persetujuan pengguna.
+
 **Goal:** Multi-vehicle CRUD in Garage, active vehicle management, basic maintenance preview, and Settings (theme mode persistence, preferences, app info).
 
 ---
