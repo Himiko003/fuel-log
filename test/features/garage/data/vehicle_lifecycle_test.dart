@@ -161,6 +161,53 @@ void main() {
   );
 
   test(
+    'archived vehicle rejects stale transaction updates and deletes',
+    () async {
+      final fuelId = await addFuel(first, 150);
+      final serviceId = await addService(first, 160);
+      final fuel = FuelLogRepository(db);
+      final service = ServiceLogRepository(db);
+      final beforeFuel = await db.select(db.fuelLogs).getSingle();
+      final beforeService = await db.select(db.serviceLogs).getSingle();
+      await vehicles.archiveVehicle(first);
+
+      expect(await fuel.deleteFuelLog(id: fuelId, vehicleId: first), 0);
+      expect(
+        await service.deleteServiceLog(id: serviceId, vehicleId: first),
+        0,
+      );
+      await expectLater(
+        fuel.updateFuelLog(
+          id: fuelId,
+          vehicleId: first,
+          loggedAt: date,
+          odometer: 160,
+          totalCost: 50000,
+          pricePerLiter: 12500,
+          volumeLiters: 4,
+          isFullTank: true,
+        ),
+        throwsArgumentError,
+      );
+      await expectLater(
+        service.updateServiceLog(
+          id: serviceId,
+          vehicleId: first,
+          loggedAt: date,
+          odometer: 165,
+          title: 'Servis baru',
+          category: ServiceCategory.oil,
+          totalCost: 10000,
+        ),
+        throwsArgumentError,
+      );
+      expect(await db.select(db.fuelLogs).getSingle(), beforeFuel);
+      expect(await db.select(db.serviceLogs).getSingle(), beforeService);
+      expect((await vehicles.getVehicleById(first))?.currentOdometer, 160);
+    },
+  );
+
+  test(
     'metadata update validates fields and preserves historical snapshots',
     () async {
       await addFuel(first, 150);

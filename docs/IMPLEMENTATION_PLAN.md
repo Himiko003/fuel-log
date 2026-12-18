@@ -137,9 +137,9 @@ This document tracks the phased development roadmap for FuelLog v1.0.
 
 ---
 
-## Phase 2F: Garage, Maintenance & Settings
+## Phase 2F: Garage & Multi-Vehicle Management (COMPLETED)
 
-**Goal:** Multi-vehicle management in Garage, active vehicle management, maintenance preview, and Settings.
+**Goal:** Multi-vehicle management in Garage, including active selection, vehicle detail, archive/restore, and theme settings.
 
 ### 2F.1 - Vehicle Data Layer & Lifecycle Management (COMPLETED)
 
@@ -160,9 +160,11 @@ This document tracks the phased development roadmap for FuelLog v1.0.
 - [x] Archive/restore dengan konfirmasi dan fallback Phase 2F.1. Splash membuka Garasi saat semua kendaraan terarsip.
 - [x] 190/190 tes lulus, analyzer 0 issue, build web lulus dan browser smoke test berhasil. [Laporan Phase 2F.3](PHASE_2F3_REPORT.md).
 
-### 2F.4 - Integrasi dan QA Android
+### 2F.4 - Integrasi dan QA Android (COMPLETED)
 
-**READY / NOT STARTED.** Menunggu persetujuan pengguna sebelum dimulai.
+- [x] Audit lifecycle, protection edit/hapus arsip, 193/193 tes, analyzer, build web, dan smoke test browser.
+- [x] Build APK split-ABI dan verifikasi metadata kompatibel dengan Phase 2E.4.
+- [x] Pengguna menjalankan dan mengonfirmasi UAT Android fisik 35/35 PASS. Update in-place berhasil dan data lama tetap tersimpan. [Laporan QA Phase 2F](PHASE_2F_QA_REPORT.md).
 
 ---
 
@@ -172,6 +174,9 @@ This document tracks the phased development roadmap for FuelLog v1.0.
 ---
 
 ## Phase 4: Analytics & Maintenance Integration
+
+**Maintenance Reminders & Notifications (READY / NOT STARTED).** GO setelah persetujuan pengguna.
+
 **Goal:** Complete Reminders CRUD (date-based, odometer-based, combined) and `flutter_local_notifications` scheduling & permissions.
 
 ---

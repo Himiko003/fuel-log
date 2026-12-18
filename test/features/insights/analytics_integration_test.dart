@@ -77,14 +77,18 @@ void main() {
     period: period,
     reference: month,
   );
+  Future<void> seedReference() async {
+    await fill(1, 52000, 5);
+    await fill(5, 52100, 2, full: false);
+    await fill(10, 52250, 4);
+    await maintain(12, 52300, 150000);
+    await maintain(13, 52300, 0);
+  }
+
   test(
     'reference dataset reconciles with Dashboard and date-filtered Activity',
     () async {
-      await fill(1, 52000, 5);
-      await fill(5, 52100, 2, full: false);
-      await fill(10, 52250, 4);
-      await maintain(12, 52300, 150000);
-      await maintain(13, 52300, 0);
+      await seedReference();
       expect(vehicle.initialOdometer, 52000);
       final report = await watch().first;
       final s = report.summary;
@@ -140,6 +144,88 @@ void main() {
       expect(home.monthlyFuelVolumeLiters, 11);
     },
   );
+  test('three vehicles keep separate totals through vehicle metadata and lifecycle changes', () async {
+    await seedReference();
+    final vehicles = VehicleRepository(db);
+    final second = await vehicles.createVehicle(
+      name: 'Mobil',
+      type: VehicleType.car,
+      initialOdometer: 1000,
+    );
+    final third = await vehicles.createVehicle(
+      name: 'Cadangan',
+      type: VehicleType.car,
+      initialOdometer: 500,
+    );
+    await fill(4, 1000, 2, vehicleId: second);
+    await fill(15, 1100, 4, vehicleId: second);
+    await fill(6, 500, 1, vehicleId: third);
+    await vehicles.archiveVehicle(third);
+    final before = (await vehicles.getVehicleById(vehicle.id))!;
+    await vehicles.updateVehicle(
+      id: before.id,
+      name: 'Vario baru',
+      type: VehicleType.other,
+      brand: 'Honda',
+      model: 'Vario',
+      fuelType: 'Solar',
+      tankCapacity: 9,
+    );
+    final edited = (await vehicles.getVehicleById(before.id))!;
+    expect(
+      (
+        edited.id,
+        edited.createdAt,
+        edited.initialOdometer,
+        edited.currentOdometer,
+      ),
+      (before.id, before.createdAt, 52000, 52300),
+    );
+
+    Future<void> verify(
+      int id,
+      double total,
+      int count,
+      double? efficiency,
+    ) async {
+      final target = (await vehicles.getVehicleById(id))!;
+      final dashboard = await DashboardRepository(db)
+          .watchDashboardSummary(vehicle: target, selectedMonth: month)
+          .first;
+      final history = await activity.getActivitiesByVehicle(id);
+      final detail = await analytics
+          .watchAnalytics(
+            vehicleId: id,
+            initialOdometer: target.initialOdometer,
+            period: const AnalyticsPeriod(AnalyticsPreset.allDates),
+            reference: month,
+          )
+          .first;
+      expect(dashboard.monthlyTotalExpense, total);
+      expect(history.every((item) => item.vehicleId == id), isTrue);
+      final feed = ActivityQueryProcessor.summarize(history);
+      expect((feed.combinedExpense, feed.totalCount), (total, count));
+      expect(detail.summary.metrics.expenses.combinedExpense, total);
+      expect(detail.summary.metrics.expenses.totalCount, count);
+      expect(
+        detail.summary.metrics.kmPerLiter,
+        efficiency == null ? isNull : closeTo(efficiency, 0.001),
+      );
+    }
+
+    await verify(before.id, 287500, 5, 41.6667);
+    await verify(second, 75000, 2, 25);
+    await verify(third, 12500, 1, null);
+    await vehicles.archiveVehicle(before.id);
+    await verify(before.id, 287500, 5, 41.6667);
+    expect((await vehicles.getActiveVehicles()).map((v) => v.id), [second]);
+    await vehicles.restoreVehicle(before.id);
+    await verify(before.id, 287500, 5, 41.6667);
+    expect((await vehicles.getActiveVehicles()).map((v) => v.id), [
+      before.id,
+      second,
+    ]);
+  });
   test(
     'prior month anchor is necessary, later service only affects snapshot',
     () async {

@@ -129,6 +129,7 @@ class ServiceLogRepository {
       if (existing == null) return false;
 
       await _odometerService.validateOdometer(
+        requireAvailableVehicle: true,
         vehicleId: vehicleId,
         loggedAt: loggedAt,
         odometer: odometer,
@@ -161,9 +162,20 @@ class ServiceLogRepository {
   /// Deletes a service log scoped to [vehicleId] and reconciles odometer.
   Future<int> deleteServiceLog({required int id, required int vehicleId}) {
     return _db.transaction(() async {
-      final deleted = await (_db.delete(
-        _db.serviceLogs,
-      )..where((t) => t.id.equals(id) & t.vehicleId.equals(vehicleId))).go();
+      final availableVehicle = _db.selectOnly(_db.vehicles)
+        ..addColumns([_db.vehicles.id])
+        ..where(
+          _db.vehicles.id.equals(vehicleId) &
+              _db.vehicles.isArchived.equals(false),
+        );
+      final deleted =
+          await (_db.delete(_db.serviceLogs)..where(
+                (t) =>
+                    t.id.equals(id) &
+                    t.vehicleId.equals(vehicleId) &
+                    t.vehicleId.isInQuery(availableVehicle),
+              ))
+              .go();
 
       if (deleted > 0) {
         await _odometerService.reconcileCurrentOdometer(vehicleId);

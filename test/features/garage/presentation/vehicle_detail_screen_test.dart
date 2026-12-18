@@ -309,6 +309,37 @@ void main() {
     await close(t);
   });
 
+  testWidgets(
+    'edit save is reachable with a narrow viewport and keyboard inset',
+    (t) async {
+      await open(t, AppRoutes.vehicleEdit(other));
+      await t.binding.setSurfaceSize(const Size(320, 640));
+      t.view.viewInsets = FakeViewPadding(
+        bottom: 290 * t.view.devicePixelRatio,
+      );
+      addTearDown(t.view.resetViewInsets);
+      await t.pumpAndSettle();
+      await t.enterText(
+        find.byType(TextFormField).first,
+        'Motor dengan keyboard',
+      );
+      await t.pumpAndSettle();
+      final save = find.text('Simpan perubahan');
+      await t.scrollUntilVisible(
+        save.hitTestable(),
+        160,
+        scrollable: find
+            .ancestor(of: save, matching: find.byType(Scrollable))
+            .first,
+      );
+      await t.pumpAndSettle();
+      expect(save.hitTestable(), findsOneWidget);
+      expect(t.takeException(), isNull);
+      t.view.resetViewInsets();
+      await close(t);
+    },
+  );
+
   for (final width in [320.0, 360.0, 390.0, 430.0, 1200.0]) {
     for (final scale in [1.0, 1.25]) {
       for (final dark in [false, true]) {
