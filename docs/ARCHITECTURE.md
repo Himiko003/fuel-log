@@ -146,7 +146,7 @@ Foreign keys are enabled on every SQLite connection via `PRAGMA foreign_keys = O
 - **Odometer:** Must be a non-negative integer (`>= 0`). Chronological odometer anomalies (e.g., entering a reading lower than a prior dated log) trigger explicit user validation warnings.
 - **Fuel Amounts:** `totalCost > 0`, `pricePerLiter > 0`, `volumeLiters > 0`.
 - **Service Cost:** `totalCost >= 0`.
-- **Reminders:** At least one of `targetDate` or `targetOdometer` must be present matching `triggerType`.
+- **Reminders:** Target tanggal dan odometer wajib sesuai `triggerType`. Pengingat gabungan membutuhkan kedua target dan, jika berulang, kedua interval positif.
 
 ### 4.3 Schema Migrations
 - `schemaVersion` is `2` (upgraded from `1`).
@@ -259,3 +259,19 @@ Perubahan arsip hanya memperbarui baris kendaraan. Pemeriksaan arsip pada create
 Rute Garasi mengikat detail, edit, dan histori ke ID kendaraan. Ringkasan sepanjang riwayat memakai AnalyticsRepository dengan AnalyticsPreset.allDates. Daftar transaksi memakai ActivityRepository per ID. Scope ini tidak menulis preferensi aktif atau filter tab Aktivitas.
 
 History arsip memakai kartu yang hanya bisa dibaca. Rute transaksi tetap memeriksa ketersediaan kendaraan, termasuk saat rute edit menerima transaksi sebagai payload. Edit metadata memakai predikat nonarsip pada UPDATE. Splash membuka Garasi jika semua kendaraan yang terdaftar ada di arsip. Lihat [laporan Phase 2F.3](PHASE_2F3_REPORT.md).
+
+## 9. Data layer pengingat (Phase 4.1)
+
+Pengingat menggunakan tabel `reminders` pada schema Drift v2. Repository membatasi baca dan mutasi menurut ID kendaraan. Stream melakukan join dengan `vehicles` agar status arsip dan `currentOdometer` masuk ke snapshot yang sama dengan pengingat. Riverpod memakai pilihan kendaraan aktif dari Garasi serta clock lokal yang dibaca pada setiap evaluasi.
+
+Status jatuh tempo dihitung dari tanggal kalender lokal dan odometer, dengan OR untuk pengingat gabungan. Nilai sisa hari dan kilometer tetap terpisah. Status tersimpan `snoozed` mewakili pengingat yang dinonaktifkan. Arsip kendaraan menangguhkan pengingat aktif dan mempertahankan baris serta targetnya.
+
+Penyelesaian memperbarui target dan waktu perawatan dalam transaksi yang sama. Pengingat berulang memakai waktu dan odometer perawatan aktual sebagai dasar siklus baru. Repository juga menerima ID servis yang sudah tersimpan dan memeriksa kepemilikannya. Kontrak lengkap tersedia di [laporan Phase 4.1](PHASE_4_1_REPORT.md).
+
+## 10. Pengelolaan pengingat (Phase 4.2)
+
+Rute pengingat membawa ID kendaraan dan, untuk detail atau mutasi, ID pengingat. Beranda memakai pilihan aktif saat membuka rute dan Garasi memakai kendaraan pada detail. Detail kendaraan arsip dapat membuka pengingat dalam mode baca. UI membaca prioritas dan selisih dari domain pengingat.
+
+Alur Catat perawatan memakai AddServiceScreen dengan snapshot pengingat yang eksplisit. Repository pengingat membungkus penyimpanan servis, rekonsiliasi odometer, dan penyelesaian dalam satu transaksi Drift. Kegagalan penyelesaian membatalkan transaksi. Schema v2 menyimpan penyelesaian terakhir, sehingga edit dan hapus servis setelahnya tidak merekonsiliasi siklus pengingat.
+
+Root aplikasi menyegarkan proyeksi tanggal saat resume dan melalui timer tengah malam selama foreground. Lifecycle tersebut tidak menjadwalkan notifikasi native. Lihat [laporan Phase 4.2](PHASE_4_2_REPORT.md).

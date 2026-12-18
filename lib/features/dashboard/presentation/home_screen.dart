@@ -11,6 +11,8 @@ import '../../../core/database/app_database.dart';
 import '../../../core/widgets/empty_state_view.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../garage/presentation/providers/vehicle_providers.dart';
+import '../../reminders/domain/reminder_schedule.dart';
+import '../../reminders/presentation/providers/reminder_providers.dart';
 import '../domain/dashboard_summary.dart';
 import 'providers/dashboard_providers.dart';
 import 'widgets/monthly_expense_card.dart';
@@ -129,6 +131,11 @@ class HomeScreen extends ConsumerWidget {
     final now = DateTime.now();
     final currentMonth = DateTime(now.year, now.month);
     final canGoNext = selectedMonth.isBefore(currentMonth);
+    final reminderAlerts = ref
+        .watch(remindersByVehicleProvider(summary.vehicle.id))
+        .value;
+    final hasReminderAlert =
+        reminderAlerts?.any((entry) => entry.status.needsAttention) ?? false;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -140,14 +147,9 @@ class HomeScreen extends ConsumerWidget {
       children: [
         // A. Brand Header
         _BrandHeader(
-          hasMaintenanceAlert: summary.hasMaintenanceAlert,
-          onBellTap: () {
-            final msg = summary.upcomingMaintenance != null
-                ? 'Pengingat terdekat: ${summary.upcomingMaintenance!.title}'
-                : 'Belum ada pengingat perawatan aktif.';
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(msg)));
-          },
+          hasMaintenanceAlert: hasReminderAlert,
+          onBellTap: () =>
+              context.push(AppRoutes.reminders(summary.vehicle.id)),
         ),
         const SizedBox(height: AppSpacing.md),
 
@@ -231,7 +233,7 @@ class HomeScreen extends ConsumerWidget {
         // F. Upcoming Maintenance
         const SectionHeader(title: 'Perawatan Mendatang'),
         const SizedBox(height: AppSpacing.sm),
-        UpcomingMaintenanceCard(reminder: summary.upcomingMaintenance),
+        UpcomingMaintenanceCard(vehicleId: summary.vehicle.id),
         const SizedBox(height: AppSpacing.xl),
 
         // G. Recent Activity

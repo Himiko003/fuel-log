@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/database/app_database.dart';
 import '../../core/widgets/main_navigation_shell.dart';
+import '../../features/reminders/presentation/reminder_form_screen.dart';
+import '../../features/reminders/presentation/reminder_screen.dart';
 import '../../features/activity/domain/activity_item.dart';
 import '../../features/activity/presentation/activity_screen.dart';
 import '../../features/activity/presentation/providers/activity_providers.dart';
@@ -89,6 +92,51 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           );
         },
       ),
+      GoRoute(
+        path: '/reminders/:vehicleId',
+        builder: (_, state) => ReminderScreen(vehicleId: _vehicleId(state)),
+        routes: [
+          GoRoute(
+            path: 'add',
+            builder: (_, state) =>
+                ReminderFormScreen(vehicleId: _vehicleId(state)),
+          ),
+          GoRoute(
+            path: ':reminderId',
+            builder: (_, state) => ReminderDetailScreen(
+              vehicleId: _vehicleId(state),
+              reminderId: _reminderId(state),
+            ),
+            routes: [
+              GoRoute(
+                path: 'edit',
+                builder: (_, state) => ReminderFormScreen(
+                  vehicleId: _vehicleId(state),
+                  reminderId: _reminderId(state),
+                  editing: true,
+                ),
+              ),
+              GoRoute(
+                path: 'complete',
+                builder: (_, state) {
+                  final vehicleId = _vehicleId(state);
+                  final reminderId = _reminderId(state);
+                  final snapshot = state.extra;
+                  if (snapshot is Reminder &&
+                      snapshot.id == reminderId &&
+                      snapshot.vehicleId == vehicleId) {
+                    return AddServiceScreen(completingReminder: snapshot);
+                  }
+                  return ReminderDetailScreen(
+                    vehicleId: vehicleId,
+                    reminderId: reminderId,
+                  );
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return MainNavigationShell(navigationShell: navigationShell);
@@ -168,6 +216,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+int? _vehicleId(GoRouterState state) =>
+    int.tryParse(state.pathParameters['vehicleId'] ?? '');
+int? _reminderId(GoRouterState state) =>
+    int.tryParse(state.pathParameters['reminderId'] ?? '');
 
 class _EditTransactionRouteScreen extends ConsumerWidget {
   const _EditTransactionRouteScreen({

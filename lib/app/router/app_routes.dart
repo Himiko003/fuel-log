@@ -13,6 +13,15 @@ abstract final class AppRoutes {
   static String vehicleEdit(int id) => '/garage/$id/edit';
   static String vehicleHistory(int id) => '/garage/$id/history';
 
+  static String reminders(int vehicleId) => '/reminders/$vehicleId';
+  static String reminderAdd(int vehicleId) => '${reminders(vehicleId)}/add';
+  static String reminderDetail(int vehicleId, int id) =>
+      '${reminders(vehicleId)}/$id';
+  static String reminderEdit(int vehicleId, int id) =>
+      '${reminderDetail(vehicleId, id)}/edit';
+  static String reminderComplete(int vehicleId, int id) =>
+      '${reminderDetail(vehicleId, id)}/complete';
+
   static const String addFuel = '/add-fuel';
   static const String addService = '/add-service';
 

@@ -175,7 +175,11 @@ This document tracks the phased development roadmap for FuelLog v1.0.
 
 ## Phase 4: Analytics & Maintenance Integration
 
-**Maintenance Reminders & Notifications (READY / NOT STARTED).** GO setelah persetujuan pengguna.
+**Maintenance Reminders & Notifications (IN PROGRESS).**
+
+- **4.1 — Reminder Data Layer & Scheduling Logic (COMPLETED).** Repository, status tanggal dan odometer, penyelesaian atomik, siklus berikutnya, dan integrasi Riverpod menggunakan schema Drift v2. Lihat [laporan Phase 4.1](PHASE_4_1_REPORT.md).
+- **4.2 — Reminder UI (COMPLETED).** Daftar dan detail pengingat, form tambah/edit, serta penyelesaian melalui catatan servis. Lihat [laporan Phase 4.2](PHASE_4_2_REPORT.md).
+- **4.3 — Local Notifications (NOT STARTED).** Mencakup izin, penjadwalan, pembatalan, dan penjadwalan ulang.
 
 **Goal:** Complete Reminders CRUD (date-based, odometer-based, combined) and `flutter_local_notifications` scheduling & permissions.
 

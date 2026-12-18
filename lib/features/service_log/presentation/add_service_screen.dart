@@ -15,12 +15,16 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/empty_state_view.dart';
 import '../../dashboard/presentation/widgets/vehicle_silhouette.dart';
 import '../../garage/presentation/providers/vehicle_providers.dart';
+import '../../reminders/presentation/providers/reminder_providers.dart';
 import '../domain/service_presets.dart';
 import 'providers/service_log_providers.dart';
 
 /// Full-featured Add / Edit Service Log screen (Phase 2C.3 / 2D.3).
 class AddServiceScreen extends ConsumerStatefulWidget {
-  const AddServiceScreen({super.key, this.initialLog});
+  const AddServiceScreen({super.key, this.initialLog, this.completingReminder})
+    : assert(initialLog == null || completingReminder == null);
+
+  final Reminder? completingReminder;
 
   final ServiceLog? initialLog;
 
@@ -59,8 +63,11 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
       _selectedPreset = ServicePresets.customOption;
       _initializeFromExistingLog(initial);
     } else {
-      final activeVehicle = ref.read(activeVehicleProvider);
-      _lockedVehicleId = activeVehicle?.id;
+      final reminder = widget.completingReminder;
+      final activeVehicle = reminder == null
+          ? ref.read(activeVehicleProvider)
+          : null;
+      _lockedVehicleId = reminder?.vehicleId ?? activeVehicle?.id;
 
       if (activeVehicle != null) {
         _initializeFromVehicle(activeVehicle);
@@ -116,8 +123,16 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
         _showAllCategories = true;
       }
     } else {
-      _selectedPreset = primary.first;
-      _titleController.text = _selectedPreset.label;
+      final reminder = widget.completingReminder;
+      _selectedPreset = reminder == null
+          ? primary.first
+          : [...primary, ...additional]
+                    .where((preset) => preset.label == reminder.title)
+                    .firstOrNull ??
+                ServicePresets.customOption;
+      _showAllCategories = additional.contains(_selectedPreset);
+      _titleController.text = reminder?.title ?? _selectedPreset.label;
+      _isTitleCustomized = reminder != null;
       _odometerController.text = AppFormatters.formatInteger(
         vehicle.currentOdometer,
       );
@@ -233,6 +248,7 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
   }
 
   Future<void> _handleBackPressed() async {
+    if (_isSaving) return;
     final canLeave = await _confirmDiscardChanges();
     if (canLeave && mounted) {
       context.pop();
@@ -307,23 +323,45 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
         return;
       }
 
-      await ref
-          .read(serviceLogRepositoryProvider)
-          .createServiceLog(
-            vehicleId: vehicle.id,
-            loggedAt: _loggedAt,
-            odometer: odometer,
-            category: _selectedPreset.category,
-            title: _titleController.text,
-            totalCost: parsedCost,
-            workshopName: _workshopController.text,
-            notes: _notesController.text,
-          );
+      final reminder = widget.completingReminder;
+      if (reminder != null) {
+        await ref
+            .read(reminderRepositoryProvider)
+            .recordServiceAndComplete(
+              expected: reminder,
+              loggedAt: _loggedAt,
+              odometer: odometer,
+              category: _selectedPreset.category,
+              title: _titleController.text,
+              totalCost: parsedCost,
+              workshopName: _workshopController.text,
+              notes: _notesController.text,
+            );
+      } else {
+        await ref
+            .read(serviceLogRepositoryProvider)
+            .createServiceLog(
+              vehicleId: vehicle.id,
+              loggedAt: _loggedAt,
+              odometer: odometer,
+              category: _selectedPreset.category,
+              title: _titleController.text,
+              totalCost: parsedCost,
+              workshopName: _workshopController.text,
+              notes: _notesController.text,
+            );
+      }
 
       if (!mounted) return;
       _isDirty = false;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Catatan servis berhasil disimpan.')),
+        SnackBar(
+          content: Text(
+            reminder == null
+                ? 'Catatan servis berhasil disimpan.'
+                : 'Servis dan penyelesaian pengingat disimpan.',
+          ),
+        ),
       );
       context.pop(true);
     } on OdometerConsistencyException catch (e) {
@@ -380,7 +418,7 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
     final vehiclesAsync = ref.watch(vehiclesStreamProvider);
 
     return PopScope(
-      canPop: !_isDirty || _isSaving,
+      canPop: !_isDirty && !_isSaving,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         await _handleBackPressed();
@@ -398,7 +436,9 @@ class _AddServiceScreenState extends ConsumerState<AddServiceScreen> {
             children: [
               Text(_isEditMode ? 'Edit Servis' : 'Catat Servis'),
               Text(
-                'Servis dan perawatan kendaraan',
+                widget.completingReminder == null
+                    ? 'Servis dan perawatan kendaraan'
+                    : 'Selesaikan pengingat',
                 style: theme.textTheme.bodyMedium,
               ),
             ],

@@ -151,6 +151,12 @@ class VehicleDetailScreen extends ConsumerWidget {
             ],
             const SizedBox(height: AppSpacing.sm),
             VehicleLifecycleButton(vehicle: vehicle),
+            const SizedBox(height: AppSpacing.sm),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: () => context.push(AppRoutes.reminders(vehicle.id)),
+              child: const Text('Pengingat Perawatan'),
+            ),
           ],
         );
       },
